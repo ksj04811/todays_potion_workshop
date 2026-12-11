@@ -56,6 +56,9 @@ try {
   await page.locator('#mailboxScreen').waitFor({ state: 'visible' });
   assert.match(await page.locator('#mailboxNotice').textContent(), /체험 중/);
   assert.match(await page.locator('#incomingOrders').textContent(), /샘플 손님/);
+  for (const asset of ['note-square.webp', 'note-tall.webp']) {
+    assert.equal((await page.request.get(`${url}/candlelit/${asset}`)).ok(), true, `${asset} is available`);
+  }
   await page.screenshot({ path: 'tests/artifacts/mailbox.png', fullPage: true });
   await page.locator('#mailboxHomeButton').click();
   await page.locator('#homeScreen').waitFor({ state: 'visible' });

@@ -58,6 +58,8 @@ const assets = [
   ['moonpetal.webp', 'icons_xl/ing_moonpetal.png', 240, 84],
   ['btn-slate.webp', 'buttons/btn_slate.png', 276, 88],
   ['panel-paper.webp', 'panels/panel_paper.png', 220, 86],
+  ['note-square.webp', 'decos/note_square.png', 480, 84],
+  ['note-tall.webp', 'decos/note_tall.png', 420, 84],
   ['slot.webp', 'controls/slot_disc_empty.png', 160, 84],
   ['envelope.webp', 'decos/envelope.png', 210, 84],
   ['ic-glass.webp', 'icons/ic_glass.png', 96, 84],
