@@ -1,5 +1,5 @@
 import { analyzePhoto } from './colors.js';
-import { ingredients, describeIngredients, makeDefaultCopy } from './data.js';
+import { ingredients, describeIngredients } from './data.js';
 import { generatePotionCopy } from './ai.js';
 import { storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, photoUrlFor, itemUrlFor, removePotion, removeAccount } from './store.js';
 import { createMailbox } from './mailbox.js';
@@ -78,7 +78,7 @@ function clearPhoto() {
   $('photoPreview').removeAttribute('src');
   $('photoPlaceholder').hidden = false;
   $('photoReplace').hidden = true;
-  $('photoFilename').textContent = '사진을 고르면 꽃 재료가 생겨요.';
+  $('photoFilename').textContent = '';
   $('journalPalette').replaceChildren();
   $('photoError').textContent = '';
 }
@@ -158,7 +158,7 @@ async function choosePhoto(file) {
   if (!file) return;
   const reading = ++state.photoReadId;
   $('photoError').textContent = '';
-  $('photoFilename').textContent = '사진의 색을 살펴보고 있어요…';
+  $('photoFilename').textContent = '사진 처리 중…';
   try {
     const result = await analyzePhoto(file);
     if (reading !== state.photoReadId) { URL.revokeObjectURL(result.previewUrl); return; }
@@ -173,13 +173,13 @@ async function choosePhoto(file) {
     $('photoPreview').hidden = false;
     $('photoPlaceholder').hidden = true;
     $('photoReplace').hidden = false;
-    $('photoFilename').textContent = `${file.name} · 보관용 ${Math.round(result.blob.size / 1024)}KB`;
+    $('photoFilename').textContent = file.name;
     $('entryError').textContent = '';
     renderSwatches($('journalPalette'), state.palette);
     updateJournalStatus();
   } catch (error) {
     if (reading !== state.photoReadId) return;
-    $('photoFilename').textContent = state.photoBlob ? `${state.photoName} · 이전 사진을 유지했어요.` : '사진을 다시 골라주세요.';
+    $('photoFilename').textContent = state.photoBlob ? state.photoName : '';
     $('photoError').textContent = error.message || '사진을 읽지 못했어요.';
   }
 }
@@ -315,11 +315,9 @@ function renderIngredients() {
     const card = document.createElement('article'); card.className = 'ingredient-card'; card.dataset.ingredient = key;
     const img = document.createElement('img'); img.src = item.art; img.alt = item.name;
     const title = document.createElement('h3'); title.textContent = `${index + 1}. ${item.name}`;
-    const source = document.createElement('p'); source.className = 'entry-source'; source.textContent = `${mediaKinds[entry.kind].label} 기록에서 생성`;
-    card.append(img, title, source); grid.append(card);
+    card.append(img, title); grid.append(card);
   });
   $('prepareButton').disabled = entries.length === 0;
-  $('ingredientSummary').textContent = entries.length ? `${entries.length}개 자동 생성 · ${describeIngredients(state.counts)}` : '노트에 기록을 하나 이상 추가해 주세요.';
 }
 
 function currentIngredientKey() { return ingredientFor(state.order[state.processIndex]?.kind); }
@@ -328,8 +326,6 @@ function renderProcess() {
   const key = currentIngredientKey();
   const item = ingredients[key];
   $('processHeading').textContent = `${item.name} ${item.action}`;
-  const entry = state.order[state.processIndex];
-  $('processDescription').textContent = `${state.processIndex + 1}/${state.order.length} · ${mediaKinds[entry.kind].label} 기록에서 생긴 재료를 가공합니다.`;
   $('processIngredient').src = item.art;
   $('processIngredient').alt = item.name;
   $('processTool').dataset.kind = key;
@@ -372,7 +368,7 @@ function processAction() {
   setTimeout(() => $('processStage').classList.remove('is-striking'), 220);
   sound(ingredients[key].sound);
   if (state.processProgress >= target) {
-    $('processStatus').textContent = `${ingredients[key].name} 가공 완료 · 가마솥에 넣을 준비가 됐어요.`;
+    $('processStatus').textContent = `${ingredients[key].name} 가공 완료`;
     $('processNext').disabled = false;
     $('processAction').disabled = true;
   } else {
@@ -390,7 +386,7 @@ function prepareBrew() {
   state.stirDistance = 0; state.stirAngle = null; state.brewDone = false;
   $('finishButton').disabled = true;
   $('stirButton').disabled = false;
-  $('brewStatus').textContent = '손가락이나 마우스로 가마솥을 원형으로 저어주세요.';
+  $('brewStatus').textContent = '가마솥을 원형으로 저으세요.';
   $('cauldron').classList.remove('is-stirring');
   setPotionColors($('cauldron'), state.palette);
   renderSwatches($('brewPalette'), state.palette);
@@ -403,7 +399,7 @@ function completeStir() {
   $('finishButton').disabled = false;
   $('stirButton').disabled = true;
   $('cauldron').classList.add('is-stirring');
-  $('brewStatus').textContent = '빛깔과 재료가 하나로 어우러졌어요. 포션을 완성하세요.';
+  $('brewStatus').textContent = '젓기 완료';
   sound('brew');
 }
 
@@ -417,20 +413,19 @@ async function prepareResult() {
   setPotionColors($('resultBottle'), state.palette);
   const record = readRecord();
   const summary = { palette: state.palette, emotion: record.emotion, ingredients: { ...state.counts }, processing: state.order.map(entry => `${ingredientFor(entry.kind)}:${ingredients[ingredientFor(entry.kind)].action}`) };
-  const initial = makeDefaultCopy(summary);
-  $('potionTitle').value = initial.title;
-  $('potionEffect').value = initial.effect;
+  $('potionTitle').value = '';
+  $('potionEffect').value = '';
   $('resultMeta').textContent = `${record.record_date} ${record.record_time} · ${record.emotion} · ${describeIngredients(state.counts)}`;
   $('saveError').textContent = '';
   showScreen('result');
   if (!$('aiConsent').checked) {
     state.aiSource = 'fallback';
-    $('aiStatus').textContent = '기본 문구를 넣었습니다. 원하는 문구로 바꿀 수 있어요.';
+    $('aiStatus').textContent = '';
     return;
   }
   $('potionTitle').readOnly = $('potionEffect').readOnly = true;
   $('savePotion').disabled = true;
-  $('aiStatus').textContent = 'AI가 이름과 효과를 생각하고 있어요…';
+  $('aiStatus').textContent = 'AI 생성 중…';
   const result = await generatePotionCopy(summary);
   $('potionTitle').value = result.title;
   $('potionEffect').value = result.effect;
@@ -514,11 +509,12 @@ async function openDetail(record) {
   $('detailTitle').textContent = record.title;
   $('detailDate').textContent = `${record.record_date} ${record.record_time} · ${record.emotion}`;
   $('detailEffect').textContent = `효과: ${record.effect}`;
-  $('detailStory').textContent = record.story || '이날은 짧은 이야기를 남기지 않았어요.';
+  $('detailStory').textContent = record.story || '';
+  $('detailStory').hidden = !record.story;
   $('detailIngredients').textContent = `재료: ${describeIngredients(record.ingredients || {})}`;
   releaseDetailPhoto();
   const items = Array.isArray(record.record_items) ? record.record_items : [];
-  $('detailStory').hidden = items.length > 0;
+  $('detailStory').hidden = items.length > 0 || !record.story;
   if (items.length) {
     for (const [index, item] of items.entries()) {
       if (!mediaKinds[item.kind]) continue;
@@ -575,10 +571,9 @@ async function refreshAccount() {
   try { state.user = await currentUser(); }
   catch { state.user = null; }
   state.profile = readWorkshopProfile(state.user);
-  const status = storeMode === 'demo' ? '체험 모드 · 이 브라우저에만 보관됩니다' :
-    storeMode === 'unconfigured' ? '서버 설정 전 · 공개 서비스는 아직 사용할 수 없습니다' :
-    state.user ? `${state.user.email || '로그인됨'} · 비공개로 보관됩니다` : '기록을 보관하려면 Google로 로그인하세요';
-  $('homeAccountStatus').textContent = status;
+  const status = storeMode === 'demo' ? '체험 모드 · 이 브라우저에만 저장' :
+    storeMode === 'unconfigured' ? '서버 설정 필요' :
+    state.user ? `${state.user.email || '로그인됨'} · 비공개 저장` : 'Google 로그인 필요';
   $('accountInfo').textContent = status;
   $('registrationStatus').textContent = status;
   $('registrationGoogleButton').hidden = storeMode !== 'cloud' || !!state.user;
@@ -586,7 +581,6 @@ async function refreshAccount() {
   if (state.user && !state.profile && !$('workshopName').value) {
     $('workshopName').value = (state.user.user_metadata?.full_name || '').slice(0, 24);
   }
-  $('workshopWelcome').textContent = state.profile ? `${state.profile.name}님의 공방에 오신 것을 환영해요.` : '';
   $('homeScreen').dataset.theme = state.profile?.theme || '';
   $('signInButton').hidden = storeMode !== 'cloud' || !!state.user;
   $('signOutButton').hidden = storeMode !== 'cloud' || !state.user;

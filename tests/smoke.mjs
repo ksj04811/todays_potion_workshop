@@ -41,7 +41,7 @@ try {
   await page.locator('input[name="workshopTheme"][value="summer"]').check();
   await page.locator('#enterWorkshopButton').click();
   await page.locator('#homeScreen').waitFor({ state: 'visible' });
-  assert.match(await page.locator('#workshopWelcome').textContent(), /달빛 공방/);
+  assert.ok((await page.locator('#homeTitle').boundingBox()).width <= 1, 'decorative title is visually hidden');
   assert.equal(await page.locator('#homeScreen').getAttribute('data-theme'), 'summer');
   const cabinetLink = await page.locator('#viewCabinetButton').boundingBox();
   const journalLink = await page.locator('#startButton').boundingBox();
@@ -55,8 +55,8 @@ try {
   await page.locator('#homeScreen').waitFor({ state: 'visible' });
   await page.locator('#mailboxButton').click();
   await page.locator('#mailboxScreen').waitFor({ state: 'visible' });
-  assert.match(await page.locator('#mailboxNotice').textContent(), /체험 중/);
-  assert.match(await page.locator('#incomingOrders').textContent(), /샘플 손님/);
+  assert.match(await page.locator('#mailboxNotice').textContent(), /체험 모드/);
+  assert.match(await page.locator('#incomingOrders').textContent(), /샘플/);
   for (const asset of ['note-square.webp', 'note-tall.webp']) {
     assert.equal((await page.request.get(`${url}/candlelit/${asset}`)).ok(), true, `${asset} is available`);
   }
@@ -86,7 +86,7 @@ try {
   await page.locator('#finishJournalButton').click();
   assert.match(await page.locator('#entryError').textContent(), /사진을 골라주세요/);
   await page.locator('#bookBack').click();
-  await page.getByRole('button', { name: '샘플 사진으로 체험하기' }).click();
+  await page.locator('#sampleButton').click();
   await page.locator('#photoPreview').waitFor({ state: 'visible' });
   await page.screenshot({ path: 'tests/artifacts/book.png', fullPage: true });
   await page.locator('input[value="설렘"]').check();
@@ -169,6 +169,8 @@ try {
   await page.mouse.up();
   assert.equal(await page.locator('#finishButton').isEnabled(), true);
   await page.locator('#finishButton').click();
+  assert.equal(await page.locator('#potionTitle').inputValue(), '');
+  assert.equal(await page.locator('#potionEffect').inputValue(), '');
   await page.screenshot({ path: 'tests/artifacts/result.png', fullPage: true });
   await page.locator('#potionTitle').fill('달빛의 숨결');
   await page.locator('#potionEffect').fill('잠시 쉬어 갈 용기를 건네요.');
@@ -206,6 +208,7 @@ try {
   await page.locator('#entryKind').selectOption('text');
   await page.locator('#bookNext').click();
   await page.locator('#recordStory').fill('사진 없는 글 한 편');
+  await page.locator('#aiConsent').check();
   await page.locator('#finishJournalButton').click();
   assert.deepEqual(await page.locator('#ingredientGrid .ingredient-card').evaluateAll(cards => cards.map(card => card.dataset.ingredient)), ['feather']);
   await page.locator('#prepareButton').click();
@@ -213,6 +216,10 @@ try {
   await page.locator('#processNext').click();
   await page.locator('#stirButton').click();
   await page.locator('#finishButton').click();
+  assert.match(await page.locator('#aiStatus').textContent(), /직접 입력/);
+  assert.equal(await page.locator('#potionTitle').inputValue(), '');
+  await page.locator('#potionTitle').fill('깃털 포션');
+  await page.locator('#potionEffect').fill('기록을 담았습니다.');
   await page.locator('#savePotion').click();
   await page.locator('.cabinet-item').first().waitFor();
   await page.reload();

@@ -103,8 +103,8 @@ export function createMailbox({ getUser, getProfile, showScreen, showToast }) {
   async function refresh() {
     if (storeMode !== 'cloud') {
       $('myMailboxCode').textContent = '체험 모드';
-      $('mailboxNotice').textContent = '화면 체험 중입니다. 실제 주문과 전송에는 Google 로그인과 Supabase 설정이 필요해요.';
-      orders = [{ id: 'demo-order', recipient_id: 'local-demo', sender_name: '샘플 손님', recipient_name: getProfile()?.name || '나', request_text: '조용한 밤을 위한 포션을 부탁해요.', status: 'accepted', created_at: new Date().toISOString() }];
+      $('mailboxNotice').textContent = '체험 모드: 실제 주문·전송에는 로그인과 서버 설정이 필요합니다.';
+      orders = [{ id: 'demo-order', recipient_id: 'local-demo', sender_name: '샘플', recipient_name: getProfile()?.name || '나', request_text: '포션을 부탁해요.', status: 'accepted', created_at: new Date().toISOString() }];
       deliveries = [];
       renderOrders();
       return;
@@ -114,7 +114,7 @@ export function createMailbox({ getUser, getProfile, showScreen, showToast }) {
       const [code, mail] = await Promise.all([ensureMailbox(getProfile().name), listMail()]);
       $('myMailboxCode').textContent = code;
       orders = mail.orders; deliveries = mail.deliveries;
-      $('mailboxNotice').textContent = '우편함 코드를 아는 사람이 주문을 보낼 수 있어요.';
+      $('mailboxNotice').textContent = '';
       renderOrders();
     } catch (error) {
       $('mailboxNotice').textContent = `우편함을 불러오지 못했어요: ${error.message || '서버를 확인해 주세요.'}`;
