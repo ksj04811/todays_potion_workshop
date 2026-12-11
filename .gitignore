@@ -3,3 +3,11 @@
 /assets/Candlelit-Grimoire-Apothecary-UI-Kit-Godot.zip
 /assets/Candlelit-Grimoire-Apothecary-UI-Kit.unitypackage
 /assets/candlelit-source/
+/web/public/candlelit/
+/dist/
+/tests/artifacts/
+/node_modules/
+/.env
+/.env.*
+!/.env.example
+/supabase/functions/.env

@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+
+const port = 5198;
+const url = `http://127.0.0.1:${port}`;
+const edge = process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: 'ignore' });
+let browser;
+
+async function waitForServer() {
+  for (let i = 0; i < 50; i++) {
+    if (vite.exitCode !== null) throw new Error('Vite server ended before browser test');
+    try { if ((await fetch(url)).ok) return; } catch { /* still starting */ }
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  throw new Error('Vite server did not start');
+}
+
+try {
+  await waitForServer();
+  browser = await chromium.launch({ executablePath: edge, headless: true });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const errors = [];
+  const loadedArt = new Set();
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('requestfinished', request => { if (request.url().includes('/candlelit/')) loadedArt.add(request.url().split('/').at(-1)); });
+  await page.goto(url);
+  await page.getByRole('heading', { name: '오늘의 포션공방' }).waitFor();
+  await page.waitForLoadState('networkidle');
+  for (const deferred of ['desk.webp', 'workshop.webp', 'cabinet.webp', 'book-left.webp', 'book-right.webp']) {
+    assert.equal(loadedArt.has(deferred), false, `${deferred} loaded before its screen`);
+  }
+  await page.getByRole('button', { name: '계정', exact: true }).click();
+  const dialog = page.locator('#accountDialog');
+  await dialog.waitFor({ state: 'visible' });
+  const dialogBox = await dialog.boundingBox();
+  assert.ok(dialogBox.x >= 0 && dialogBox.x + dialogBox.width <= 390);
+  await page.getByRole('button', { name: '닫기' }).click();
+  await mkdir('tests/artifacts', { recursive: true });
+  await page.screenshot({ path: 'tests/artifacts/home.png', fullPage: true });
+
+  await page.getByRole('button', { name: '오늘의 기록 쓰기' }).click();
+  await page.locator('#bookNext').click();
+  assert.match(await page.locator('#photoError').textContent(), /사진을 한 장/);
+  await page.getByRole('button', { name: '샘플 사진으로 체험하기' }).click();
+  await page.locator('#photoPreview').waitFor({ state: 'visible' });
+  await page.screenshot({ path: 'tests/artifacts/book.png', fullPage: true });
+  await page.locator('#bookNext').click();
+  await page.locator('#recordStory').fill('밤하늘을 바라보며 잠깐 쉬어 간 날.');
+  await page.locator('input[value="설렘"]').check();
+  await page.locator('#bookNext').click();
+
+  await page.locator('[data-ingredient="berry"] [data-adjust="1"]').click({ clickCount: 2 });
+  await page.locator('[data-ingredient="leaf"] [data-adjust="1"]').click();
+  await page.locator('[data-ingredient="flower"] [data-adjust="1"]').click();
+  await page.locator('#prepareButton').click();
+  assert.match(await page.locator('#processHeading').textContent(), /밤그늘 열매/);
+  await page.screenshot({ path: 'tests/artifacts/process.png', fullPage: true });
+  await page.locator('#processPad').tap();
+  await page.locator('#processPad').tap();
+  await page.locator('#processPad').tap();
+  await page.locator('#processNext').click();
+  assert.match(await page.locator('#processHeading').textContent(), /은빛 잎/);
+  for (let i = 0; i < 3; i++) {
+    const box = await page.locator('#processPad').boundingBox();
+    const centerY = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * .3, centerY);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * .7, centerY, { steps: 5 });
+    await page.mouse.up();
+  }
+  assert.equal(await page.locator('#processNext').isEnabled(), true);
+  await page.locator('#processNext').click();
+  assert.match(await page.locator('#processHeading').textContent(), /달꽃/);
+  const flower = await page.locator('#processPad').boundingBox();
+  await page.mouse.move(flower.x + flower.width / 2, flower.y + flower.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  assert.equal(await page.locator('#processNext').isEnabled(), true);
+  await page.locator('#processNext').click();
+  await page.screenshot({ path: 'tests/artifacts/brew.png', fullPage: true });
+  const stir = await page.locator('#stirPad').boundingBox();
+  const cx = stir.x + stir.width / 2;
+  const cy = stir.y + stir.height / 2;
+  const radius = Math.min(stir.width, stir.height) * .33;
+  await page.mouse.move(cx + radius, cy);
+  await page.mouse.down();
+  for (let i = 1; i <= 36; i++) {
+    const angle = i / 36 * Math.PI * 2.3;
+    await page.mouse.move(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
+  }
+  await page.mouse.up();
+  assert.equal(await page.locator('#finishButton').isEnabled(), true);
+  await page.locator('#finishButton').click();
+  await page.screenshot({ path: 'tests/artifacts/result.png', fullPage: true });
+  await page.locator('#potionTitle').fill('달빛의 숨결');
+  await page.locator('#potionEffect').fill('잠시 쉬어 갈 용기를 건네요.');
+  await page.locator('#savePotion').click();
+  await page.locator('.cabinet-item').first().waitFor();
+  await page.screenshot({ path: 'tests/artifacts/cabinet.png', fullPage: true });
+  await page.locator('.cabinet-item').first().click();
+  await page.locator('#detailPhoto').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#detailStory').textContent(), /밤하늘/);
+  await page.reload();
+  await page.getByRole('button', { name: '나의 물약장' }).click();
+  await page.locator('.cabinet-item').first().waitFor();
+  await page.locator('.cabinet-item').first().click();
+  assert.equal(await page.locator('#detailTitle').textContent(), '달빛의 숨결');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#deletePotion').click();
+  await page.locator('#cabinetEmpty').waitFor({ state: 'visible' });
+  assert.deepEqual(errors, []);
+  console.log('Mobile browser flow passed: record → three processes → brew → save → reload → reread → delete');
+} finally {
+  await browser?.close();
+  vite.kill();
+}
