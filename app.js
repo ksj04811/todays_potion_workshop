@@ -31,10 +31,10 @@
     state.rgb = null; $('brewButton').disabled = true; showError('');
     $('diaryFields').hidden = true;
     $('photoPreview').hidden = true; $('uploadPlaceholder').hidden = false;
-    $('replacePhoto').hidden = true; $('fileName').textContent = '사진 처리 중…';
+    $('replacePhoto').hidden = true; $('fileName').textContent = '사진의 빛깔을 모으고 있어요…';
     $('colorHex').textContent = '—'; $('colorSwatch').style.background = '#bcae92';
-    if (!file.type.startsWith('image/')) { $('fileName').textContent = ''; showError('이미지 파일을 선택해주세요.'); return; }
-    if (file.size > 20 * 1024 * 1024) { $('fileName').textContent = ''; showError('20MB 이하의 사진을 골라주세요.'); return; }
+    if (!file.type.startsWith('image/')) { $('fileName').textContent = '사진을 다시 골라주세요'; showError('이미지 파일을 선택해주세요.'); return; }
+    if (file.size > 20 * 1024 * 1024) { $('fileName').textContent = '사진을 다시 골라주세요'; showError('20MB 이하의 사진을 골라주세요.'); return; }
     const objectURL = URL.createObjectURL(file);
     try {
       const photo = await new Promise((resolve, reject) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => reject(new Error('decode')); image.src = objectURL; });
@@ -58,7 +58,7 @@
       $('colorHex').textContent = colors.hex(rgb).toUpperCase(); $('brewButton').disabled = false;
     } catch (error) {
       if (reading !== state.reading) return;
-      $('fileName').textContent = '';
+      $('fileName').textContent = '사진을 다시 골라주세요';
       showError(error.message === 'transparent' ? '투명한 부분만 있는 사진이에요. 색이 담긴 사진을 골라주세요.' : '사진을 읽지 못했어요. JPG, PNG 또는 WEBP 사진으로 다시 골라주세요.');
     } finally { URL.revokeObjectURL(objectURL); }
   }
@@ -82,7 +82,7 @@
     const rgb = state.rgb.slice(); const name = state.name; const record = readRecord();
     document.documentElement.style.setProperty('--potion', colors.hex(rgb));
     scene.classList.add('has-color', 'is-brewing');
-    $('sceneStatus').textContent = '포션 만드는 중…';
+    $('sceneStatus').textContent = '사진의 빛깔이 한 병의 물약으로 모이고 있어요…';
     $('journalDialog').close();
     setTimeout(() => {
       $('liquidLight').setAttribute('stop-color', colors.hex(colors.shade(rgb, .35)));
@@ -95,7 +95,7 @@
       $('resultStory').textContent = record.story; $('resultStory').hidden = !record.story;
       $('resultEmotion').textContent = record.emotion; $('resultEmotion').hidden = !record.emotion;
       scene.classList.remove('is-brewing'); state.brewing = false; $('brewButton').disabled = false;
-      $('sceneStatus').textContent = '완료';
+      $('sceneStatus').textContent = '오늘의 포션 완성 · 다른 사진의 빛깔도 담아보세요';
       $('resultDialog').showModal();
     }, 900);
   });
@@ -104,12 +104,12 @@
     state.reading++; state.rgb = null; state.name = '';
     $('photoPreview').hidden = true; $('photoPreview').removeAttribute('src');
     $('uploadPlaceholder').hidden = false; $('replacePhoto').hidden = true; $('diaryFields').hidden = true;
-    $('fileName').textContent = '';
+    $('fileName').textContent = '아직 재료를 고르지 않았어요';
     $('colorHex').textContent = '—'; $('colorSwatch').style.background = '#bcae92';
     $('recordStory').value = ''; $('recordDate').value = ''; $('recordTime').value = '';
     document.querySelector('input[name="emotion"][value=""]').checked = true;
     $('brewButton').disabled = true; showError(''); scene.classList.remove('has-color');
-    $('sceneStatus').textContent = '노트를 눌러 사진 선택';
+    $('sceneStatus').textContent = '아래 노트를 눌러 사진 한 장을 골라주세요';
     openJournal();
   });
 })();

@@ -69,3 +69,12 @@
   .journal-entry{bottom:6%}
   .workshop-journal-link{min-width:220px}
 }
+.screen,.home-screen{min-height:100svh}
+.scene-screen{padding-top:76px}
+.scene-tools{position:fixed;z-index:40;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;pointer-events:none}
+.scene-tool{pointer-events:auto;min-width:84px;min-height:42px;padding:7px 12px;border:1px solid #c6a676a8;border-radius:5px;background:#211b1ac7;color:#f7e2bb;font:600 15px WorkshopSerif,serif;box-shadow:0 3px 12px #160f10a6;backdrop-filter:blur(4px)}
+.scene-tool:hover{background:#382c25e8}
+.scene-tools #accountButton{margin-left:auto}
+.home-counter{position:absolute;z-index:2;left:50%;bottom:0;width:max(100%,800px);height:auto;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 -7px 10px #130e0d75)}
+.workshop-home .journal-entry{bottom:clamp(90px,13vw,180px)}
+@media(max-width:700px){.workshop-home .home-content{top:8%}}

@@ -16,7 +16,7 @@
       <span class="magic-ring" aria-hidden="true"></span>
       <button class="hotspot cauldron-hotspot" id="cauldronButton" aria-label="가마솥을 눌러 사진 재료 추가"><span class="sr-only">가마솥을 눌러 사진 재료 추가</span></button>
       <button class="hotspot notebook-hotspot" id="notebookButton" aria-label="오늘의 기록 쓰기: 사진 선택"><span class="sr-only">오늘의 기록 쓰기</span></button>
-      <p class="scene-status" id="sceneStatus" role="status" aria-live="polite">노트를 눌러 사진 선택</p>
+      <p class="scene-status" id="sceneStatus" role="status" aria-live="polite">아래 노트를 눌러 사진 한 장을 골라주세요</p>
     </section>
 
   </main>
@@ -24,21 +24,23 @@
   <dialog id="journalDialog" class="paper-dialog" aria-labelledby="journalTitle">
     <button class="close-button" data-close="journalDialog" aria-label="포션 노트 닫기">×</button>
     <div class="paper-inner">
-      <h2 id="journalTitle" class="sr-only">포션 노트</h2>
+      <p class="paper-kicker">☽ POTION NOTE ☾</p>
+      <h2 id="journalTitle">오늘의 재료</h2>
+      <p class="paper-description">당신의 하루를 담은 사진 한 장</p>
       <label class="upload-area" id="dropZone" for="photoInput">
         <input type="file" id="photoInput" accept="image/*">
-        <span id="uploadPlaceholder" class="upload-placeholder"><span aria-hidden="true">✧</span><strong>사진 고르기</strong></span>
+        <span id="uploadPlaceholder" class="upload-placeholder"><span aria-hidden="true">✧</span><strong>사진 고르기</strong><small>누르거나 사진을 여기에 놓아주세요</small></span>
         <img id="photoPreview" alt="선택한 오늘의 사진" hidden>
         <span class="replace-photo" id="replacePhoto" hidden>다른 사진 고르기</span>
       </label>
-      <p class="file-name" id="fileName"></p>
+      <p class="file-name" id="fileName">아직 재료를 고르지 않았어요</p>
       <fieldset id="diaryFields" class="record-fields" hidden>
         <legend class="sr-only">사진에 얽힌 오늘의 기록</legend>
         <div class="record-grid">
-          <label class="record-label" for="recordDate">날짜<input id="recordDate" type="date"></label>
-          <label class="record-label" for="recordTime">시간<input id="recordTime" type="time"></label>
+          <label class="record-label" for="recordDate">기억한 날짜<input id="recordDate" type="date"></label>
+          <label class="record-label" for="recordTime">그때의 시간<input id="recordTime" type="time"></label>
         </div>
-        <label class="record-label story-label" for="recordStory">이야기<textarea id="recordStory" rows="3" maxlength="500"></textarea></label>
+        <label class="record-label story-label" for="recordStory">오늘의 이야기<textarea id="recordStory" rows="3" maxlength="500" placeholder="이 사진에는 어떤 순간이 담겨 있나요?"></textarea></label>
         <fieldset class="emotion-fieldset">
           <legend>그때의 마음</legend>
           <div class="emotion-options">
@@ -51,17 +53,19 @@
           </div>
         </fieldset>
       </fieldset>
-      <div class="color-line"><span id="colorSwatch" class="color-swatch" aria-hidden="true"></span><span>사진 색상</span><code id="colorHex">—</code></div>
+      <div class="color-line"><span id="colorSwatch" class="color-swatch" aria-hidden="true"></span><span>사진에서 모은 오늘의 색</span><code id="colorHex">—</code></div>
       <p class="error-message" id="uploadError" role="alert"></p>
       <button class="gold-button paper-button" id="brewButton" disabled>물약 만들기 <span aria-hidden="true">✦</span></button>
-      <button class="text-button paper-link" id="sampleButton">샘플 사진</button>
+      <button class="text-button paper-link" id="sampleButton">사진이 없다면, 공방의 밤하늘로 시도하기</button>
     </div>
   </dialog>
 
   <dialog id="resultDialog" class="paper-dialog result-dialog" aria-labelledby="resultTitle">
     <button class="close-button" data-close="resultDialog" aria-label="완성된 물약 닫기">×</button>
     <div class="paper-inner">
-      <h2 id="resultTitle" class="sr-only">완성된 포션</h2>
+      <p class="paper-kicker">✦ 작은 연금술의 기록 ✦</p>
+      <h2 id="resultTitle">오늘의 포션</h2>
+      <p class="paper-description">당신의 하루가 한 병에 담겼어요.</p>
       <div class="bottle-wrap">
         <svg id="potionBottle" viewBox="0 0 260 310" role="img" aria-label="사진에서 추출한 색으로 채운 오늘의 물약병">
           <defs>
@@ -80,6 +84,7 @@
           <rect x="102" y="72" width="56" height="12" rx="5" fill="url(#brass)" stroke="#655037" stroke-width="2"/>
           <path d="M99 87 Q130 101 162 88" stroke="#926e42" stroke-width="3" fill="none"/>
           <path d="M81 205 Q130 197 179 205 L175 246 Q130 255 85 246 Z" fill="#ead8b3" stroke="#a98552" stroke-width="2"/>
+          <text x="130" y="226" text-anchor="middle" font-family="serif" font-size="13" fill="#54402c">오늘의 포션</text><text x="130" y="242" text-anchor="middle" font-family="serif" font-size="10" fill="#97754b">✦ ☽ ✦</text>
           <path d="M213 112 L216 122 L226 125 L216 128 L213 138 L210 128 L200 125 L210 122 Z" fill="#d8ae63"/><path d="M51 103 L53 110 L60 112 L53 114 L51 121 L49 114 L42 112 L49 110 Z" fill="#d8ae63"/>
         </svg>
       </div>
@@ -88,7 +93,8 @@
         <span id="resultEmotion" class="emotion-badge" hidden></span>
         <p id="resultStory" class="entry-story" hidden></p>
       </section>
-      <button class="gold-button paper-button" id="makeAnother">다시 만들기</button>
+      <button class="gold-button paper-button" id="makeAnother">다른 하루로 다시 만들기</button>
+      <p class="paper-footnote">완성된 물약을 모으는 물약장은 다음 단계에서 이어집니다.</p>
     </div>
   </dialog>
 

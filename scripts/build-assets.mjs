@@ -48,6 +48,7 @@ const assets = [
   ['front.webp', 'bg/bg_front.png', 1280, 76],
   ['desk.webp', 'bg/bg_desk.png', 1280, 74],
   ['workshop.webp', 'bg/bg_workshop.png', 1280, 74],
+  ['counter.webp', 'art/counter.png', 1280, 80],
   ['cauldron.webp', 'art/cauldron_body.png', 520, 84],
   ['cauldron-glow.webp', 'art/cauldron_glow.png', 580, 78],
   ['steam.webp', 'art/steam.png', 220, 76],

@@ -30,32 +30,48 @@ try {
   await page.goto(url);
   await page.locator('#registrationScreen').waitFor({ state: 'visible' });
   await page.waitForLoadState('networkidle');
+  assert.equal(await page.locator('.site-header, .site-footer').count(), 0);
+  assert.equal(await page.locator('#registrationStatus, #homeAccountStatus').count(), 0);
+  assert.doesNotMatch(await page.locator('#registrationScreen').textContent(), /체험 모드|서버 설정|이 브라우저에만/);
   await mkdir('tests/artifacts', { recursive: true });
   const registrationBox = await page.locator('.registration-content').boundingBox();
   assert.ok(registrationBox.x >= 0 && registrationBox.x + registrationBox.width <= 390);
   await page.screenshot({ path: 'tests/artifacts/registration.png', fullPage: true });
-  for (const deferred of ['desk.webp', 'workshop.webp', 'cabinet.webp', 'book-left.webp', 'book-right.webp']) {
+  for (const deferred of ['desk.webp', 'workshop.webp', 'counter.webp', 'cabinet.webp', 'book-left.webp', 'book-right.webp']) {
     assert.equal(loadedArt.has(deferred), false, `${deferred} loaded before its screen`);
   }
   await page.locator('#workshopName').fill('달빛 공방');
   await page.locator('input[name="workshopTheme"][value="summer"]').check();
   await page.locator('#enterWorkshopButton').click();
   await page.locator('#homeScreen').waitFor({ state: 'visible' });
-  assert.ok((await page.locator('#homeTitle').boundingBox()).width <= 1, 'decorative title is visually hidden');
+  assert.match(await page.locator('#workshopWelcome').textContent(), /달빛 공방/);
+  assert.doesNotMatch(await page.locator('#homeScreen').textContent(), /체험 모드|서버 설정|이 브라우저에만/);
   assert.equal(await page.locator('#homeScreen').getAttribute('data-theme'), 'summer');
+  const counter = await page.locator('.home-counter').boundingBox();
+  assert.ok(Math.abs(counter.width / counter.height - 3840 / 808) < 0.01, 'counter artwork keeps its proportions');
   const cabinetLink = await page.locator('#viewCabinetButton').boundingBox();
   const journalLink = await page.locator('#startButton').boundingBox();
   const mailboxLink = await page.locator('#mailboxButton').boundingBox();
   assert.ok(cabinetLink.x < journalLink.x && mailboxLink.x > journalLink.x);
   assert.ok(journalLink.y > cabinetLink.y && journalLink.y > mailboxLink.y);
+  assert.ok(journalLink.y >= counter.y && journalLink.y + journalLink.height <= counter.y + counter.height, 'journal button sits on the counter');
   assert.equal(await page.locator('#mailboxButton').isEnabled(), true);
+  await page.setViewportSize({ width: 320, height: 700 });
+  const narrowJournal = await page.locator('#startButton').boundingBox();
+  assert.ok(narrowJournal.x >= 0 && narrowJournal.x + narrowJournal.width <= 320);
+  const narrowTitle = await page.locator('.workshop-home .home-content').boundingBox();
+  const narrowAccount = await page.locator('#accountButton').boundingBox();
+  assert.ok(narrowTitle.y >= narrowAccount.y + narrowAccount.height, 'account button does not cover the workshop title');
+  await page.screenshot({ path: 'tests/artifacts/home-narrow.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#viewCabinetButton').click();
   await page.locator('#cabinetScreen').waitFor({ state: 'visible' });
   await page.locator('#cabinetHomeButton').click();
   await page.locator('#homeScreen').waitFor({ state: 'visible' });
   await page.locator('#mailboxButton').click();
   await page.locator('#mailboxScreen').waitFor({ state: 'visible' });
-  assert.match(await page.locator('#mailboxNotice').textContent(), /체험 모드/);
+  assert.match(await page.locator('#mailboxNotice').textContent(), /현재 주문/);
+  assert.doesNotMatch(await page.locator('#mailboxNotice').textContent(), /체험 모드|Supabase|서버 설정/);
   assert.match(await page.locator('#incomingOrders').textContent(), /샘플/);
   for (const asset of ['note-square.webp', 'note-tall.webp']) {
     assert.equal((await page.request.get(`${url}/candlelit/${asset}`)).ok(), true, `${asset} is available`);
@@ -68,11 +84,13 @@ try {
   }
   await page.waitForLoadState('networkidle');
   assert.equal(loadedArt.has('workshop.webp'), true);
-  await page.getByRole('button', { name: '계정', exact: true }).click();
+  assert.equal(loadedArt.has('counter.webp'), true);
+  await page.locator('#accountButton').click();
   const dialog = page.locator('#accountDialog');
   await dialog.waitFor({ state: 'visible' });
   const dialogBox = await dialog.boundingBox();
   assert.ok(dialogBox.x >= 0 && dialogBox.x + dialogBox.width <= 390);
+  assert.equal(await page.locator('#soundToggle').isVisible(), true);
   await page.getByRole('button', { name: '닫기' }).click();
   await page.screenshot({ path: 'tests/artifacts/home.png', fullPage: true });
 
@@ -86,7 +104,7 @@ try {
   await page.locator('#finishJournalButton').click();
   assert.match(await page.locator('#entryError').textContent(), /사진을 골라주세요/);
   await page.locator('#bookBack').click();
-  await page.locator('#sampleButton').click();
+  await page.getByRole('button', { name: '샘플 사진으로 체험하기' }).click();
   await page.locator('#photoPreview').waitFor({ state: 'visible' });
   await page.screenshot({ path: 'tests/artifacts/book.png', fullPage: true });
   await page.locator('input[value="설렘"]').check();
@@ -169,8 +187,6 @@ try {
   await page.mouse.up();
   assert.equal(await page.locator('#finishButton').isEnabled(), true);
   await page.locator('#finishButton').click();
-  assert.equal(await page.locator('#potionTitle').inputValue(), '');
-  assert.equal(await page.locator('#potionEffect').inputValue(), '');
   await page.screenshot({ path: 'tests/artifacts/result.png', fullPage: true });
   await page.locator('#potionTitle').fill('달빛의 숨결');
   await page.locator('#potionEffect').fill('잠시 쉬어 갈 용기를 건네요.');
@@ -208,7 +224,6 @@ try {
   await page.locator('#entryKind').selectOption('text');
   await page.locator('#bookNext').click();
   await page.locator('#recordStory').fill('사진 없는 글 한 편');
-  await page.locator('#aiConsent').check();
   await page.locator('#finishJournalButton').click();
   assert.deepEqual(await page.locator('#ingredientGrid .ingredient-card').evaluateAll(cards => cards.map(card => card.dataset.ingredient)), ['feather']);
   await page.locator('#prepareButton').click();
@@ -216,10 +231,6 @@ try {
   await page.locator('#processNext').click();
   await page.locator('#stirButton').click();
   await page.locator('#finishButton').click();
-  assert.match(await page.locator('#aiStatus').textContent(), /직접 입력/);
-  assert.equal(await page.locator('#potionTitle').inputValue(), '');
-  await page.locator('#potionTitle').fill('깃털 포션');
-  await page.locator('#potionEffect').fill('기록을 담았습니다.');
   await page.locator('#savePotion').click();
   await page.locator('.cabinet-item').first().waitFor();
   await page.reload();
