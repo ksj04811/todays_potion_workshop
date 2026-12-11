@@ -8,6 +8,14 @@ export const supabase = storeMode === 'cloud' ? createClient(projectUrl, publish
 }) : null;
 
 const dbName = 'todays-potion-workshop-demo';
+const demoProfileKey = 'todays-potion-workshop-profile';
+const workshopThemes = new Set(['summer', 'spring', 'autumn', 'winter']);
+
+function validWorkshopProfile(value) {
+  const name = typeof value?.name === 'string' ? value.name.trim() : '';
+  const theme = value?.theme;
+  return name && name.length <= 24 && workshopThemes.has(theme) ? { name, theme } : null;
+}
 function openDemoDb() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(dbName, 1);
@@ -36,6 +44,34 @@ export async function currentUser() {
   const { data, error } = await supabase.auth.getUser();
   if (error && error.name !== 'AuthSessionMissingError') throw error;
   return data.user || null;
+}
+
+export function readWorkshopProfile(user) {
+  if (storeMode === 'demo') {
+    try { return validWorkshopProfile(JSON.parse(localStorage.getItem(demoProfileKey))); }
+    catch { return null; }
+  }
+  if (storeMode !== 'cloud' || !user) return null;
+  return validWorkshopProfile({
+    name: user.user_metadata?.workshop_name,
+    theme: user.user_metadata?.workshop_theme,
+  });
+}
+
+export async function saveWorkshopProfile(profile, user) {
+  const valid = validWorkshopProfile(profile);
+  if (!valid) throw new Error('이름과 공방 분위기를 확인해 주세요.');
+  if (storeMode === 'demo') {
+    localStorage.setItem(demoProfileKey, JSON.stringify(valid));
+    return valid;
+  }
+  if (!user || !supabase) throw new Error('Google로 로그인한 뒤 등록해 주세요.');
+  const { error } = await supabase.auth.updateUser({ data: {
+    workshop_name: valid.name,
+    workshop_theme: valid.theme,
+  } });
+  if (error) throw new Error('공방 등록을 저장하지 못했어요. 다시 시도해 주세요.');
+  return valid;
 }
 
 export async function signIn() {
@@ -107,6 +143,7 @@ export async function removePotion(record) {
 export async function removeAccount() {
   if (storeMode === 'demo') {
     for (const record of await demoRequest('getAll')) await demoRequest('delete', record.id);
+    localStorage.removeItem(demoProfileKey);
     return;
   }
   if (!supabase) throw new Error('서버 설정이 필요합니다.');

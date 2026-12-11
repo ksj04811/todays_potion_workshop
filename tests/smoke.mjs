@@ -27,18 +27,29 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('requestfinished', request => { if (request.url().includes('/candlelit/')) loadedArt.add(request.url().split('/').at(-1)); });
   await page.goto(url);
-  await page.getByRole('heading', { name: '오늘의 포션공방' }).waitFor();
+  await page.locator('#registrationScreen').waitFor({ state: 'visible' });
   await page.waitForLoadState('networkidle');
+  await mkdir('tests/artifacts', { recursive: true });
+  const registrationBox = await page.locator('.registration-content').boundingBox();
+  assert.ok(registrationBox.x >= 0 && registrationBox.x + registrationBox.width <= 390);
+  await page.screenshot({ path: 'tests/artifacts/registration.png', fullPage: true });
   for (const deferred of ['desk.webp', 'workshop.webp', 'cabinet.webp', 'book-left.webp', 'book-right.webp']) {
     assert.equal(loadedArt.has(deferred), false, `${deferred} loaded before its screen`);
   }
+  await page.locator('#workshopName').fill('달빛 공방');
+  await page.locator('input[name="workshopTheme"][value="summer"]').check();
+  await page.locator('#enterWorkshopButton').click();
+  await page.locator('#homeScreen').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#workshopWelcome').textContent(), /달빛 공방/);
+  assert.equal(await page.locator('#homeScreen').getAttribute('data-theme'), 'summer');
+  await page.waitForLoadState('networkidle');
+  assert.equal(loadedArt.has('workshop.webp'), true);
   await page.getByRole('button', { name: '계정', exact: true }).click();
   const dialog = page.locator('#accountDialog');
   await dialog.waitFor({ state: 'visible' });
   const dialogBox = await dialog.boundingBox();
   assert.ok(dialogBox.x >= 0 && dialogBox.x + dialogBox.width <= 390);
   await page.getByRole('button', { name: '닫기' }).click();
-  await mkdir('tests/artifacts', { recursive: true });
   await page.screenshot({ path: 'tests/artifacts/home.png', fullPage: true });
 
   await page.getByRole('button', { name: '오늘의 기록 쓰기' }).click();
@@ -105,6 +116,8 @@ try {
   await page.locator('#detailPhoto').waitFor({ state: 'visible' });
   assert.match(await page.locator('#detailStory').textContent(), /밤하늘/);
   await page.reload();
+  await page.locator('#homeScreen').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#registrationScreen').isVisible(), false);
   await page.getByRole('button', { name: '나의 물약장' }).click();
   await page.locator('.cabinet-item').first().waitFor();
   await page.locator('.cabinet-item').first().click();
@@ -113,7 +126,7 @@ try {
   await page.locator('#deletePotion').click();
   await page.locator('#cabinetEmpty').waitFor({ state: 'visible' });
   assert.deepEqual(errors, []);
-  console.log('Mobile browser flow passed: record → three processes → brew → save → reload → reread → delete');
+  console.log('Mobile browser flow passed: registration → record → three processes → brew → save → reload → reread → delete');
 } finally {
   await browser?.close();
   vite.kill();

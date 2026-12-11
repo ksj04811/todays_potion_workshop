@@ -1,0 +1,45 @@
+.registration-screen .home-art{object-position:center}
+.registration-screen .home-shade{background:linear-gradient(0deg,#17141bd9,#17141b70 58%,#17141b8c)}
+.registration-content{width:min(540px,calc(100% - 28px));margin:28px auto;padding:26px 30px;text-align:center;background:#211d27df;border:1px solid #cfad76a8;border-radius:12px;box-shadow:0 18px 48px #0f0c18c9;backdrop-filter:blur(5px)}
+.registration-content h1{font-size:clamp(38px,5vw,60px);margin:5px 0 10px}
+.registration-content .home-copy{font-size:17px;line-height:1.55;margin:0 0 16px}
+.registration-form{display:grid;gap:13px;text-align:left}
+.registration-name{display:grid;gap:6px;color:#f4dfbb;font-size:14px;font-weight:600}
+.registration-name input{min-height:46px;width:100%;border:1px solid #b99b72;border-radius:5px;background:#fff4dc;color:#493327;padding:9px 12px;font-size:16px}
+.theme-picker{border:0;padding:0;margin:0}
+.theme-picker legend{color:#f4dfbb;font-size:14px;font-weight:600;margin-bottom:8px}
+.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.theme-grid label{cursor:pointer;min-width:0}
+.theme-grid input{position:absolute;opacity:0}
+.theme-card{display:flex;align-items:end;min-height:66px;padding:10px 12px;border:2px solid #bc9d715c;border-radius:7px;color:#fff2d9;font:600 15px WorkshopSerif,serif;text-shadow:0 2px 5px #120d14;box-shadow:inset 0 -26px 28px #16121a91;transition:transform .2s,border-color .2s}
+.summer-theme{background:radial-gradient(circle at 75% 15%,#a6c2c2,#386077 48%,#273343)}
+.spring-theme{background:radial-gradient(circle at 75% 15%,#f4d6a8,#c88691 48%,#725b63)}
+.autumn-theme{background:radial-gradient(circle at 75% 15%,#e1be7e,#a26a48 48%,#5c463d)}
+.winter-theme{background:radial-gradient(circle at 75% 15%,#e4bd81,#9b5a45 48%,#453b43)}
+.theme-grid input:checked+.theme-card{border-color:#ffe3a6;box-shadow:inset 0 -26px 28px #16121a91,0 0 0 2px #d4ac6b;transform:translateY(-2px)}
+.theme-grid input:focus-visible+.theme-card{outline:3px solid #f2d28e;outline-offset:2px}
+.registration-error{min-height:1.4em;margin:0;color:#ffd0bb;font-size:13px}
+.registration-form>.sprite-button,.registration-content>#registrationGoogleButton{width:100%}
+.registration-content .home-status{margin:10px 0 0}
+.workshop-home .home-art{object-position:center}
+.workshop-home .home-shade{background:linear-gradient(90deg,#1b151ddc 0%,#1b151da8 43%,#1b151d42 100%)}
+.home-cauldron{position:absolute;z-index:1;width:min(35vw,430px);right:10%;bottom:4%;filter:drop-shadow(0 14px 20px #100c10af);pointer-events:none}
+.workshop-home .home-content{z-index:2}
+.workshop-home[data-theme="spring"]{--home-accent:#f5d3be}
+.workshop-home[data-theme="summer"]{--home-accent:#c8e4e3}
+.workshop-home[data-theme="autumn"]{--home-accent:#f1cf9b}
+.workshop-home[data-theme="winter"]{--home-accent:#f5cfab}
+.workshop-home .eyebrow,.workshop-home h1{color:var(--home-accent,#f5deb0)}
+@media(max-width:700px){
+  .registration-screen{align-items:center}
+  .registration-content{width:min(calc(100% - 22px),440px);margin:14px auto;padding:20px 18px}
+  .registration-content h1{font-size:clamp(36px,10vw,50px)}
+  .registration-content .home-copy{font-size:15px}
+  .theme-card{min-height:58px;font-size:13px;padding:8px}
+  .workshop-home .home-shade{background:linear-gradient(0deg,#1b151df5 0%,#1b151dd6 42%,#1b151d50 78%)}
+  .home-cauldron{width:min(62vw,290px);left:50%;right:auto;bottom:52%;transform:translateX(-50%)}
+  .workshop-home .home-content{padding:25px 21px 35px}
+  .workshop-home .home-content h1{font-size:clamp(39px,11vw,60px);margin:6px 0 8px}
+  .workshop-home .home-copy{font-size:16px;line-height:1.5}
+  .workshop-home .home-actions{margin-top:17px}
+}

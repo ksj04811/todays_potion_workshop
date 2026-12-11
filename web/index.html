@@ -7,6 +7,7 @@
   <meta name="description" content="사진과 이야기를 재료로 하루의 포션을 만들고 보관하는 작은 공방">
   <title>오늘의 포션공방</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/onboarding.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -19,13 +20,42 @@
     </header>
 
     <main>
-      <section id="homeScreen" class="screen home-screen" aria-labelledby="homeTitle">
+      <section id="registrationScreen" class="screen home-screen registration-screen" aria-labelledby="registrationHeading">
         <img class="home-art" src="/candlelit/front.webp" alt="촛불빛이 비치는 밤의 작은 마법 가게">
         <div class="home-shade"></div>
-        <div class="home-content">
+        <div class="home-content registration-content">
           <p class="eyebrow">CANDLELIT JOURNAL</p>
+          <h1 id="registrationHeading">오늘의<br>포션공방</h1>
+          <p class="home-copy">공방에 이름을 적고<br>오늘의 분위기를 골라주세요.</p>
+          <button id="registrationGoogleButton" class="sprite-button primary-button" type="button" hidden>Google로 시작하기</button>
+          <form id="registrationForm" class="registration-form" hidden>
+            <label class="registration-name">공방에서 부를 이름
+              <input id="workshopName" type="text" maxlength="24" autocomplete="nickname" required placeholder="이름을 적어주세요">
+            </label>
+            <fieldset class="theme-picker">
+              <legend>공방의 분위기</legend>
+              <div class="theme-grid">
+                <label><input type="radio" name="workshopTheme" value="summer" required><span class="theme-card summer-theme">여름 새벽 밤하늘</span></label>
+                <label><input type="radio" name="workshopTheme" value="spring"><span class="theme-card spring-theme">봄 오후 꽃밭</span></label>
+                <label><input type="radio" name="workshopTheme" value="autumn"><span class="theme-card autumn-theme">가을 아침 창가</span></label>
+                <label><input type="radio" name="workshopTheme" value="winter"><span class="theme-card winter-theme">겨울 벽난로</span></label>
+              </div>
+            </fieldset>
+            <p id="registrationError" class="registration-error" role="alert"></p>
+            <button id="enterWorkshopButton" class="sprite-button primary-button" type="submit">공방에 들어가기</button>
+          </form>
+          <p id="registrationStatus" class="home-status" role="status"></p>
+        </div>
+      </section>
+
+      <section id="homeScreen" class="screen home-screen workshop-home" aria-labelledby="homeTitle" hidden>
+        <img class="home-art" data-src="/candlelit/workshop.webp" alt="촛불과 재료가 놓인 포션공방 내부">
+        <div class="home-shade"></div>
+        <img class="home-cauldron" data-src="/candlelit/cauldron.webp" alt="" aria-hidden="true">
+        <div class="home-content">
+          <p class="eyebrow">YOUR WORKSHOP</p>
           <h1 id="homeTitle">오늘의<br>포션공방</h1>
-          <p class="home-copy">하루의 사진과 이야기를 담아<br>나만의 포션 한 병을 만드세요.</p>
+          <p id="workshopWelcome" class="home-copy"></p>
           <div class="home-actions">
             <button id="startButton" class="sprite-button primary-button" type="button">오늘의 기록 쓰기</button>
             <button id="viewCabinetButton" class="sprite-button" type="button">나의 물약장</button>

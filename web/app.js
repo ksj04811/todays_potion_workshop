@@ -1,12 +1,12 @@
 import { analyzePhoto } from './colors.js';
 import { ingredients, countIngredients, describeIngredients, makeDefaultCopy } from './data.js';
 import { generatePotionCopy } from './ai.js';
-import { storeMode, supabase, currentUser, signIn, signOut, savePotion, listPotions, photoUrlFor, removePotion, removeAccount } from './store.js';
+import { storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, photoUrlFor, removePotion, removeAccount } from './store.js';
 
 const $ = id => document.getElementById(id);
-const screenNames = ['home', 'journal', 'ingredients', 'process', 'brew', 'result', 'cabinet'];
+const screenNames = ['registration', 'home', 'journal', 'ingredients', 'process', 'brew', 'result', 'cabinet'];
 const state = {
-  user: null, screen: 'home', photoBlob: null, photoUrl: null, photoName: '', palette: [], photoReadId: 0,
+  user: null, profile: null, screen: 'registration', photoBlob: null, photoUrl: null, photoName: '', palette: [], photoReadId: 0,
   counts: { berry: 0, leaf: 0, flower: 0 }, order: [], processIndex: 0, processProgress: 0,
   stirAngle: null, stirDistance: 0, brewDone: false, draftId: null, dirty: false, aiSource: 'fallback',
   potions: [], cabinetPage: 0, selectedPotion: null, detailUrl: null, soundOn: localStorage.getItem('potion-sound') !== 'off',
@@ -101,6 +101,7 @@ function clearPrivateView() {
 function newPotion() {
   if (storeMode === 'unconfigured') { showToast('서버 설정 후 시작할 수 있습니다.'); return; }
   if (storeMode === 'cloud' && !state.user) { openAccount(); return; }
+  if (!state.profile) { showScreen('registration'); return; }
   if (!leavingDraft()) return;
   resetDraft();
   showScreen('journal');
@@ -346,6 +347,7 @@ function renderCabinet() {
 
 async function openCabinet() {
   if (storeMode === 'cloud' && !state.user) { openAccount(); return; }
+  if (!state.profile) { showScreen('registration'); return; }
   if (!leavingDraft()) return;
   state.selectedPotion = null;
   $('potionDetail').hidden = true;
@@ -375,36 +377,62 @@ async function openDetail(record) {
 async function refreshAccount() {
   try { state.user = await currentUser(); }
   catch { state.user = null; }
+  state.profile = readWorkshopProfile(state.user);
   const status = storeMode === 'demo' ? '체험 모드 · 이 브라우저에만 보관됩니다' :
     storeMode === 'unconfigured' ? '서버 설정 전 · 공개 서비스는 아직 사용할 수 없습니다' :
     state.user ? `${state.user.email || '로그인됨'} · 비공개로 보관됩니다` : '기록을 보관하려면 Google로 로그인하세요';
   $('homeAccountStatus').textContent = status;
   $('accountInfo').textContent = status;
+  $('registrationStatus').textContent = status;
+  $('registrationGoogleButton').hidden = storeMode !== 'cloud' || !!state.user;
+  $('registrationForm').hidden = storeMode === 'unconfigured' || (storeMode === 'cloud' && !state.user);
+  if (state.user && !state.profile && !$('workshopName').value) {
+    $('workshopName').value = (state.user.user_metadata?.full_name || '').slice(0, 24);
+  }
+  $('workshopWelcome').textContent = state.profile ? `${state.profile.name}님의 공방에 오신 것을 환영해요.` : '';
+  $('homeScreen').dataset.theme = state.profile?.theme || '';
   $('signInButton').hidden = storeMode !== 'cloud' || !!state.user;
   $('signOutButton').hidden = storeMode !== 'cloud' || !state.user;
   $('deleteAccountButton').hidden = storeMode === 'unconfigured' || (storeMode === 'cloud' && !state.user);
+  $('cabinetNav').hidden = !state.profile;
   $('accountButton').textContent = state.user && storeMode === 'cloud' ? '내 계정' : '계정';
   $('startButton').disabled = storeMode === 'unconfigured';
+  if (!state.profile && state.screen !== 'registration') showScreen('registration');
+  else if (state.profile && state.screen === 'registration') showScreen('home');
 }
 
 function openAccount() { refreshAccount().then(() => $('accountDialog').showModal()); }
 
 function bindEvents() {
-  $('homeNav').addEventListener('click', () => { if (leavingDraft()) showScreen('home'); });
+  $('homeNav').addEventListener('click', () => { if (leavingDraft()) showScreen(state.profile ? 'home' : 'registration'); });
   $('cabinetNav').addEventListener('click', openCabinet);
   $('viewCabinetButton').addEventListener('click', openCabinet);
   $('startButton').addEventListener('click', newPotion);
   $('newPotionButton').addEventListener('click', newPotion);
   $('accountButton').addEventListener('click', openAccount);
+  $('registrationGoogleButton').addEventListener('click', async () => { try { await signIn(); } catch (error) { $('registrationError').textContent = error.message; } });
+  $('registrationForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const name = $('workshopName').value.trim();
+    const theme = document.querySelector('input[name="workshopTheme"]:checked')?.value;
+    $('registrationError').textContent = '';
+    $('enterWorkshopButton').disabled = true;
+    try {
+      state.profile = await saveWorkshopProfile({ name, theme }, state.user);
+      await refreshAccount();
+      showScreen('home');
+    } catch (error) { $('registrationError').textContent = error.message || '공방 등록을 저장하지 못했어요.'; }
+    finally { $('enterWorkshopButton').disabled = false; }
+  });
   $('signInButton').addEventListener('click', async () => { try { await signIn(); } catch (error) { showToast(error.message); } });
   $('signOutButton').addEventListener('click', async () => {
     if (!leavingDraft()) return;
-    try { await signOut(); clearPrivateView(); $('accountDialog').close(); await refreshAccount(); showScreen('home'); }
+    try { await signOut(); clearPrivateView(); $('accountDialog').close(); await refreshAccount(); showScreen('registration'); }
     catch { showToast('로그아웃하지 못했어요.'); }
   });
   $('deleteAccountButton').addEventListener('click', async () => {
     if (!window.confirm('계정과 모든 포션·사진을 삭제합니다. 되돌릴 수 없어요. 삭제할까요?')) return;
-    try { await removeAccount(); clearPrivateView(); $('accountDialog').close(); await refreshAccount(); showScreen('home'); showToast('계정과 기록을 삭제했습니다.'); }
+    try { await removeAccount(); clearPrivateView(); $('accountDialog').close(); await refreshAccount(); showScreen('registration'); showToast('계정과 기록을 삭제했습니다.'); }
     catch (error) { showToast(error.message); }
   });
   $('soundToggle').addEventListener('click', () => {
