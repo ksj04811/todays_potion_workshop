@@ -33,15 +33,15 @@
 .workshop-side-link{position:absolute;top:51%;display:flex;align-items:center;flex-direction:column;gap:3px;min-width:116px;min-height:140px;padding:6px;background:none;border:0;color:#f4ddb0;font:600 20px WorkshopSerif,serif;text-shadow:0 2px 6px #110d13;transform:translateY(-50%);transition:transform .2s,filter .2s}
 .workshop-side-link:hover:not(:disabled){transform:translateY(calc(-50% - 4px));filter:brightness(1.14)}
 .cabinet-entry{left:7%}
-.mailbox-entry{right:7%;opacity:.78}
-.mailbox-entry:disabled{opacity:.78}
+.mailbox-entry{right:7%}
 .workshop-side-link small{font:12px/1.2 "Malgun Gothic",sans-serif;color:#f1d8b0}
 .workshop-nav-disc{display:grid;place-items:center;width:96px;height:96px;background:url('/candlelit/slot.webp') center/contain no-repeat;filter:drop-shadow(0 5px 8px #120d13a6)}
 .workshop-nav-disc img{display:block;width:48px;height:48px;object-fit:contain}
+.workshop-nav-disc img.cabinet-nav-art{width:52px;height:70px;filter:drop-shadow(0 2px 3px #251a18)}
 .mailbox-entry .workshop-nav-disc img{width:58px;height:58px}
 .journal-entry{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);pointer-events:none}
 .workshop-journal-link{gap:8px;min-width:240px;pointer-events:auto!important}
-.workshop-journal-link img{display:block;width:25px;height:25px;object-fit:contain}
+.workshop-journal-link img{display:block;width:30px;height:30px;object-fit:contain}
 .workshop-home[data-theme="spring"]{--home-accent:#f5d3be}
 .workshop-home[data-theme="summer"]{--home-accent:#c8e4e3}
 .workshop-home[data-theme="autumn"]{--home-accent:#f1cf9b}
@@ -64,6 +64,7 @@
   .mailbox-entry{right:5px}
   .workshop-nav-disc{width:76px;height:76px}
   .workshop-nav-disc img{width:40px;height:40px}
+  .workshop-nav-disc img.cabinet-nav-art{width:40px;height:56px}
   .mailbox-entry .workshop-nav-disc img{width:50px;height:50px}
   .journal-entry{bottom:6%}
   .workshop-journal-link{min-width:220px}

@@ -33,5 +33,5 @@ export function countIngredients(counts) {
 }
 
 export function describeIngredients(counts) {
-  return Object.entries(counts).filter(([, count]) => count > 0).map(([key, count]) => `${ingredients[key].name} ${count}개`).join(' · ');
+  return Object.entries(counts).filter(([key, count]) => ingredients[key] && Number.isFinite(count) && count > 0).map(([key, count]) => `${ingredients[key].name} ${count}개`).join(' · ');
 }

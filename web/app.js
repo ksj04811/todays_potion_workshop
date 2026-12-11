@@ -2,9 +2,10 @@ import { analyzePhoto } from './colors.js';
 import { ingredients, countIngredients, describeIngredients, makeDefaultCopy } from './data.js';
 import { generatePotionCopy } from './ai.js';
 import { storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, photoUrlFor, removePotion, removeAccount } from './store.js';
+import { createMailbox } from './mailbox.js';
 
 const $ = id => document.getElementById(id);
-const screenNames = ['registration', 'home', 'journal', 'ingredients', 'process', 'brew', 'result', 'cabinet'];
+const screenNames = ['registration', 'home', 'journal', 'ingredients', 'process', 'brew', 'result', 'cabinet', 'mailbox'];
 const state = {
   user: null, profile: null, screen: 'registration', photoBlob: null, photoUrl: null, photoName: '', palette: [], photoReadId: 0,
   counts: { berry: 0, leaf: 0, flower: 0 }, order: [], processIndex: 0, processProgress: 0,
@@ -14,6 +15,7 @@ const state = {
 let toastTimer;
 let audioContext;
 let flowerTimer;
+const mailbox = createMailbox({ getUser: () => state.user, getProfile: () => state.profile, showScreen, showToast });
 
 function showToast(message) {
   const toast = $('toast');
@@ -24,7 +26,14 @@ function showToast(message) {
 }
 
 function loadArt(section) {
-  section.querySelectorAll('img[data-src]').forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+  section.querySelectorAll('img[data-src]').forEach(img => {
+    if (img.dataset.fallbackSrc) img.addEventListener('error', () => {
+      if (img.src.endsWith(img.dataset.fallbackSrc)) return;
+      img.src = img.dataset.fallbackSrc;
+    });
+    img.src = img.dataset.src;
+    img.removeAttribute('data-src');
+  });
   if (section.id === 'journalScreen') {
     $('bookPageOne').style.backgroundImage = "url('/candlelit/book-left.webp')";
     $('bookPageTwo').style.backgroundImage = "url('/candlelit/book-right.webp')";
@@ -34,6 +43,7 @@ function loadArt(section) {
 }
 
 function showScreen(name) {
+  if (state.screen === 'mailbox' && name !== 'mailbox') mailbox.releasePhotos();
   for (const item of screenNames) {
     const section = $(`${item}Screen`);
     section.hidden = item !== name;
@@ -97,6 +107,7 @@ function clearPrivateView() {
   $('cabinetGrid').replaceChildren();
   $('potionDetail').hidden = true;
   releaseDetailPhoto();
+  mailbox.clear();
 }
 
 function newPotion() {
@@ -408,6 +419,10 @@ function bindEvents() {
   $('homeNav').addEventListener('click', () => { if (leavingDraft()) showScreen(state.profile ? 'home' : 'registration'); });
   $('cabinetNav').addEventListener('click', openCabinet);
   $('viewCabinetButton').addEventListener('click', openCabinet);
+  $('cabinetHomeButton').addEventListener('click', () => showScreen('home'));
+  $('mailboxButton').addEventListener('click', () => mailbox.open());
+  $('mailboxHomeButton').addEventListener('click', () => showScreen('home'));
+  mailbox.bind();
   $('startButton').addEventListener('click', newPotion);
   $('newPotionButton').addEventListener('click', newPotion);
   $('accountButton').addEventListener('click', openAccount);

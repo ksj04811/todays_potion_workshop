@@ -47,7 +47,21 @@ try {
   const mailboxLink = await page.locator('#mailboxButton').boundingBox();
   assert.ok(cabinetLink.x < journalLink.x && mailboxLink.x > journalLink.x);
   assert.ok(journalLink.y > cabinetLink.y && journalLink.y > mailboxLink.y);
-  assert.equal(await page.locator('#mailboxButton').isDisabled(), true);
+  assert.equal(await page.locator('#mailboxButton').isEnabled(), true);
+  await page.locator('#viewCabinetButton').click();
+  await page.locator('#cabinetScreen').waitFor({ state: 'visible' });
+  await page.locator('#cabinetHomeButton').click();
+  await page.locator('#homeScreen').waitFor({ state: 'visible' });
+  await page.locator('#mailboxButton').click();
+  await page.locator('#mailboxScreen').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#mailboxNotice').textContent(), /체험 중/);
+  assert.match(await page.locator('#incomingOrders').textContent(), /샘플 손님/);
+  await page.screenshot({ path: 'tests/artifacts/mailbox.png', fullPage: true });
+  await page.locator('#mailboxHomeButton').click();
+  await page.locator('#homeScreen').waitFor({ state: 'visible' });
+  for (const selector of ['#viewCabinetButton img', '#startButton img']) {
+    assert.equal(await page.locator(selector).evaluate(img => img.complete && img.naturalWidth > 0), true, `${selector} image loaded`);
+  }
   await page.waitForLoadState('networkidle');
   assert.equal(loadedArt.has('workshop.webp'), true);
   await page.getByRole('button', { name: '계정', exact: true }).click();
@@ -118,6 +132,15 @@ try {
   await page.locator('#savePotion').click();
   await page.locator('.cabinet-item').first().waitFor();
   await page.screenshot({ path: 'tests/artifacts/cabinet.png', fullPage: true });
+  await page.locator('#cabinetHomeButton').click();
+  await page.locator('#mailboxButton').click();
+  await page.getByRole('button', { name: '포션 보내기' }).click();
+  await page.locator('#deliveryPanel').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#deliveryPotion').textContent(), /달빛의 숨결/);
+  assert.equal(await page.locator('#sendDeliveryButton').isDisabled(), true);
+  await page.locator('#mailboxHomeButton').click();
+  await page.locator('#viewCabinetButton').click();
+  await page.locator('.cabinet-item').first().waitFor();
   await page.locator('.cabinet-item').first().click();
   await page.locator('#detailPhoto').waitFor({ state: 'visible' });
   assert.match(await page.locator('#detailStory').textContent(), /밤하늘/);

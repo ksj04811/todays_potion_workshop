@@ -1,0 +1,25 @@
+.mailbox-screen{background:radial-gradient(ellipse at top,#51403a,#241e25 72%)}
+.mailbox-layout,.mailbox-columns{width:min(100%,900px);margin:0 auto 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mailbox-columns>section>h3{font:600 24px WorkshopSerif,serif;color:#f1d6a7;margin:8px 0 12px}
+.mailbox-paper,.letter-card{color:#4d3828;background:#e9d6b4 url('/candlelit/panel-paper.webp') center/100% 100%;box-shadow:0 10px 24px #100a0a88;padding:22px 24px}
+.mailbox-paper h3,.letter-card h4{font:600 23px WorkshopSerif,serif;margin:0 0 8px}
+.mailbox-paper p,.letter-card p{line-height:1.5;overflow-wrap:anywhere}
+.mailbox-paper label{display:block;margin:12px 0;font-size:14px;font-weight:600}
+.mailbox-paper input:not([type=checkbox]),.mailbox-paper select,.mailbox-paper textarea{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #967858;border-radius:3px;background:#fff9e9;color:#352d26;resize:vertical}
+.mailbox-code-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mailbox-code-row strong{font:600 20px Georgia,serif;letter-spacing:.12em;user-select:all}
+.mailbox-code-row button,.letter-actions button{min-height:40px;padding:7px 11px;border:1px solid #81613e;background:#f9ebcb;color:#493423;border-radius:3px}
+.mailbox-notice{width:min(100%,900px);margin:0 auto 16px;text-align:center;color:#f2dba9;line-height:1.5}
+.letter-list{display:grid;gap:12px}
+.letter-card{padding:19px 22px}
+.letter-card h4{font-size:19px}
+.letter-card .letter-meta{font-size:12px;color:#775d43}
+.letter-card .letter-request{white-space:pre-wrap}
+.letter-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.letter-card img{display:block;max-width:100%;max-height:180px;object-fit:contain;margin:10px 0}
+.delivery-panel{width:min(100%,900px);margin:0 auto 24px}
+.delivery-panel fieldset{display:flex;flex-wrap:wrap;gap:6px 18px;border:1px solid #9f825e}
+.delivery-panel fieldset label{display:inline-flex;align-items:center;gap:5px;margin:4px 0;font-weight:400}
+.delivery-panel fieldset input{width:auto}
+.delivery-panel .text-link{margin-left:12px}
+@media(max-width:650px){.mailbox-layout,.mailbox-columns{grid-template-columns:1fr}.mailbox-paper,.letter-card{padding:18px}.mailbox-code-row strong{font-size:17px}}

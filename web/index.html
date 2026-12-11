@@ -8,6 +8,7 @@
   <title>오늘의 포션공방</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/onboarding.css">
+  <link rel="stylesheet" href="/mailbox.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -60,15 +61,15 @@
         </div>
         <nav class="workshop-nav" aria-label="포션공방 메뉴">
           <button id="viewCabinetButton" class="workshop-side-link cabinet-entry" type="button">
-            <span class="workshop-nav-disc"><img data-src="/candlelit/ic-glass.webp" alt=""></span>
+            <span class="workshop-nav-disc"><img class="cabinet-nav-art" data-src="/candlelit/potion-hero.webp" alt=""></span>
             <span>물약장</span>
           </button>
           <div class="journal-entry">
-            <button id="startButton" class="sprite-button primary-button workshop-journal-link" type="button"><img data-src="/candlelit/ic-recipes.webp" alt="">일기 쓰기</button>
+            <button id="startButton" class="sprite-button primary-button workshop-journal-link" type="button"><img data-src="/candlelit/ic-recipes.webp" data-fallback-src="/candlelit/book-left.webp" alt="">일기 쓰기</button>
           </div>
-          <button id="mailboxButton" class="workshop-side-link mailbox-entry" type="button" disabled aria-label="우편함, 준비 중">
+          <button id="mailboxButton" class="workshop-side-link mailbox-entry" type="button">
             <span class="workshop-nav-disc"><img data-src="/candlelit/envelope.webp" alt=""></span>
-            <span>우편함</span><small>준비 중</small>
+            <span>우편함</span>
           </button>
         </nav>
       </section>
@@ -215,7 +216,19 @@
           <p id="detailIngredients" class="detail-ingredients"></p>
           <button id="deletePotion" class="text-link danger-link" type="button">이 포션과 사진 삭제</button>
         </div>
-        <div class="screen-actions"><button id="newPotionButton" class="sprite-button" type="button">새 포션 만들기</button></div>
+        <div class="screen-actions"><button id="cabinetHomeButton" class="sprite-button secondary-button" type="button">공방으로 돌아가기</button><button id="newPotionButton" class="sprite-button" type="button">새 포션 만들기</button></div>
+      </section>
+
+      <section id="mailboxScreen" class="screen scene-screen mailbox-screen" aria-labelledby="mailboxHeading" hidden>
+        <div class="scene-intro dark-intro"><p class="eyebrow">LETTERS & POTIONS</p><h2 id="mailboxHeading">우편함</h2><p>서로의 공방에 주문을 남기고 완성된 포션을 전해요.</p></div>
+        <p id="mailboxNotice" class="mailbox-notice" role="status"></p>
+        <div class="mailbox-layout">
+          <section class="mailbox-paper" aria-labelledby="mailboxCodeHeading"><h3 id="mailboxCodeHeading">내 우편함</h3><p>이 코드를 상대방에게 알려주면 주문을 받을 수 있어요.</p><div class="mailbox-code-row"><strong id="myMailboxCode">············</strong><button id="copyMailboxCode" type="button">코드 복사</button></div></section>
+          <section class="mailbox-paper" aria-labelledby="orderHeading"><h3 id="orderHeading">주문 보내기</h3><form id="orderForm"><label>받는 사람의 우편함 코드<input id="recipientCode" maxlength="12" autocomplete="off" required placeholder="12자리 코드"></label><label>부탁할 이야기<textarea id="orderRequest" maxlength="500" rows="4" required placeholder="어떤 포션을 받고 싶나요?"></textarea></label><button id="sendOrderButton" class="sprite-button" type="submit">주문 보내기</button></form></section>
+        </div>
+        <div class="mailbox-columns"><section aria-labelledby="incomingHeading"><h3 id="incomingHeading">받은 주문</h3><div id="incomingOrders" class="letter-list"></div></section><section aria-labelledby="outgoingHeading"><h3 id="outgoingHeading">보낸 주문</h3><div id="outgoingOrders" class="letter-list"></div></section></div>
+        <section id="deliveryPanel" class="mailbox-paper delivery-panel" aria-labelledby="deliveryHeading" hidden><h3 id="deliveryHeading">포션 보내기</h3><p id="deliveryOrderText"></p><form id="deliveryForm"><label>보관한 포션<select id="deliveryPotion" required></select></label><fieldset><legend>상대에게 보여줄 내용</legend><label><input type="checkbox" name="shareField" value="title" checked> 이름</label><label><input type="checkbox" name="shareField" value="effect" checked> 효과</label><label><input type="checkbox" name="shareField" value="photo"> 사진</label><label><input type="checkbox" name="shareField" value="story"> 일기 이야기</label><label><input type="checkbox" name="shareField" value="date"> 날짜·시간</label><label><input type="checkbox" name="shareField" value="emotion"> 기분</label><label><input type="checkbox" name="shareField" value="ingredients"> 재료</label></fieldset><label>함께 전할 말<textarea id="deliveryMessage" maxlength="500" rows="3" placeholder="선택 사항"></textarea></label><p>체크한 내용만 상대에게 전달됩니다. 전송 후에는 되돌릴 수 없어요.</p><button id="sendDeliveryButton" class="sprite-button" type="submit">선택한 내용 전송</button><button id="cancelDeliveryButton" class="text-link" type="button">취소</button></form></section>
+        <div class="screen-actions"><button id="mailboxHomeButton" class="sprite-button secondary-button" type="button">공방으로 돌아가기</button></div>
       </section>
     </main>
 

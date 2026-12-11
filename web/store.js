@@ -151,3 +151,34 @@ export async function removeAccount() {
   if (error) throw new Error('계정 삭제에 실패했어요. 잠시 후 다시 시도해 주세요.');
   await supabase.auth.signOut({ scope: 'local' });
 }
+
+export async function ensureMailbox(name) {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc('ensure_mailbox', { p_name: name });
+  if (error) throw error;
+  return data;
+}
+
+export async function listMail() {
+  if (!supabase) return { orders: [], deliveries: [] };
+  const [orderResult, deliveryResult] = await Promise.all([
+    supabase.from('mail_orders').select('*').order('created_at', { ascending: false }),
+    supabase.from('mail_deliveries').select('*').order('created_at', { ascending: false }),
+  ]);
+  if (orderResult.error) throw orderResult.error;
+  if (deliveryResult.error) throw deliveryResult.error;
+  return { orders: orderResult.data, deliveries: deliveryResult.data };
+}
+
+async function mailRpc(name, args) {
+  if (!supabase) throw new Error('실제 우편함에는 Google 로그인과 서버 설정이 필요합니다.');
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+
+export const createOrder = (code, request) => mailRpc('create_mail_order', { p_code: code, p_request: request });
+export const respondOrder = (id, accept) => mailRpc('respond_mail_order', { p_order_id: id, p_accept: accept });
+export const deliverOrder = (orderId, potionId, message, share) => mailRpc('deliver_mail_order', {
+  p_order_id: orderId, p_potion_id: potionId, p_message: message, p_share: share,
+});
