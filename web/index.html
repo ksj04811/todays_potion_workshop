@@ -79,68 +79,42 @@
         <div class="scene-intro">
           <p class="eyebrow">01 / RECORD</p>
           <h2 id="journalHeading">포션 노트를 펼치다</h2>
-          <p>글과 사진, 소리, 위치, 영상을 순서대로 기록하세요.</p>
+          <p>한 번 펼친 두 쪽에 하나의 기록을 담으세요.</p>
         </div>
         <div class="book" id="book">
           <div class="book-page" id="bookPageOne">
             <div class="page-content">
               <span class="page-number">I</span>
-              <h3>하루의 첫 장</h3>
-              <label class="upload-field" id="photoDropZone" for="photoInput">
-                <input id="photoInput" type="file" accept="image/*">
-                <span id="photoPlaceholder" class="upload-placeholder">✦<strong>첫 사진 고르기</strong><small>선택 사항 · 글만 써도 돼요</small></span>
-                <img id="photoPreview" alt="선택한 오늘의 사진" hidden>
-                <span id="photoReplace" class="photo-replace" hidden>사진 바꾸기</span>
-              </label>
-              <p id="photoFilename" class="field-hint">사진 없이 시작하면 글이 첫 재료가 돼요.</p>
-              <div class="form-row">
-                <label>날짜<input id="recordDate" type="date" required></label>
-                <label>첫 장의 시간<input id="recordTime" type="time" required></label>
-              </div>
-              <button id="sampleButton" class="text-link" type="button">샘플 사진으로 체험하기</button>
+              <label class="field-label">기록 종류<select id="entryKind"><option value="photo">사진 → 꽃</option><option value="video">동영상 링크 → 꽃</option><option value="voice">음성 → 열매</option><option value="music">음악 → 열매</option><option value="location">위치 → 잎</option><option value="text">글만 → 올빼미 깃털</option></select></label>
+              <div id="photoField"><label class="upload-field" id="photoDropZone" for="photoInput"><input id="photoInput" type="file" accept="image/*"><span id="photoPlaceholder" class="upload-placeholder">✦<strong>사진 고르기</strong><small>누르거나 사진을 놓아주세요</small></span><img id="photoPreview" alt="선택한 기록 사진" hidden><span id="photoReplace" class="photo-replace" hidden>사진 바꾸기</span></label><p id="photoFilename" class="field-hint">사진을 고르면 꽃 재료가 생겨요.</p><button id="sampleButton" class="text-link" type="button">샘플 사진으로 체험하기</button></div>
+              <label id="entryFileField" class="field-label" hidden>소리 파일<input id="entryFile" type="file" accept="audio/*"></label>
+              <p id="entrySelectedFile" class="field-hint" hidden></p>
+              <label id="entryUrlField" class="field-label" hidden>링크<input id="entryUrl" type="url" inputmode="url" placeholder="https://..."></label>
+              <div id="entryLocationFields" class="form-row entry-meta-row" hidden><label>위도<input id="entryLat" type="number" min="-90" max="90" step="any" placeholder="37.56"></label><label>경도<input id="entryLon" type="number" min="-180" max="180" step="any" placeholder="126.98"></label><button id="entryUseLocation" class="text-link" type="button">현재 위치 사용</button></div>
+              <fieldset class="emotion-picker"><legend>그때의 마음</legend><div class="emotion-grid"><label><input type="radio" name="emotion" value="잔잔함" checked><span>☾ 잔잔함</span></label><label><input type="radio" name="emotion" value="기쁨"><span>✦ 기쁨</span></label><label><input type="radio" name="emotion" value="설렘"><span>♡ 설렘</span></label><label><input type="radio" name="emotion" value="나른함"><span>☁ 나른함</span></label><label><input type="radio" name="emotion" value="무거움"><span>☂ 무거움</span></label></div></fieldset>
+              <div class="form-row entry-meta-row"><label>날씨 <small>(선택)</small><select id="recordWeather"><option value="">선택 안 함</option><option>맑음</option><option>흐림</option><option>비</option><option>눈</option><option>바람</option></select></label><label>함께한 사람 <small>(선택)</small><input id="recordCompanions" maxlength="60" placeholder="이름을 적어주세요"></label></div>
               <p id="photoError" class="form-error" role="alert"></p>
             </div>
           </div>
           <div class="book-page" id="bookPageTwo">
             <div class="page-content">
               <span class="page-number">II</span>
-              <h3>첫 장의 이야기</h3>
-              <label class="field-label">이야기
-                <textarea id="recordStory" rows="5" maxlength="1000" placeholder="어떤 순간을 담았나요?"></textarea>
-              </label>
-              <fieldset class="emotion-picker">
-                <legend>그때의 마음</legend>
-                <div class="emotion-grid">
-                  <label><input type="radio" name="emotion" value="잔잔함" checked><span>☾ 잔잔함</span></label>
-                  <label><input type="radio" name="emotion" value="기쁨"><span>✦ 기쁨</span></label>
-                  <label><input type="radio" name="emotion" value="설렘"><span>♡ 설렘</span></label>
-                  <label><input type="radio" name="emotion" value="나른함"><span>☁ 나른함</span></label>
-                  <label><input type="radio" name="emotion" value="무거움"><span>☂ 무거움</span></label>
-                </div>
-              </fieldset>
-              <div class="form-row entry-meta-row"><label>날씨<select id="recordWeather"><option value="">선택 안 함</option><option>맑음</option><option>흐림</option><option>비</option><option>눈</option><option>바람</option></select></label><label>함께한 사람<input id="recordCompanions" maxlength="60" placeholder="선택 사항"></label></div>
-              <div class="journal-divider"></div>
-              <h3>다음 기록 추가</h3>
-              <label class="field-label">매체 종류<select id="entryKind"><option value="photo">사진 → 꽃</option><option value="video">동영상 링크 → 꽃</option><option value="voice">음성 → 열매</option><option value="music">음악 → 열매</option><option value="location">위치 → 잎</option><option value="text">글만 → 올빼미 깃털</option></select></label>
-              <label id="entryFileField" class="field-label">사진 파일<input id="entryFile" type="file" accept="image/*"></label>
-              <label id="entryUrlField" class="field-label" hidden>링크<input id="entryUrl" type="url" inputmode="url" placeholder="https://..."></label>
-              <div id="entryLocationFields" class="form-row entry-meta-row" hidden><label>위도<input id="entryLat" type="number" min="-90" max="90" step="any" placeholder="37.56"></label><label>경도<input id="entryLon" type="number" min="-180" max="180" step="any" placeholder="126.98"></label><button id="entryUseLocation" class="text-link" type="button">현재 위치 사용</button></div>
-              <label class="field-label">이 항목의 이야기<textarea id="entryStory" rows="3" maxlength="500" placeholder="이 순간에 대해 적어 주세요"></textarea></label>
-              <div class="form-row entry-meta-row"><label>시간<input id="entryTime" type="time"></label><label>기분<select id="entryMood"><option>잔잔함</option><option>기쁨</option><option>설렘</option><option>나른함</option><option>무거움</option></select></label></div>
-              <div class="form-row entry-meta-row"><label>날씨<select id="entryWeather"><option value="">선택 안 함</option><option>맑음</option><option>흐림</option><option>비</option><option>눈</option><option>바람</option></select></label><label>함께한 사람<input id="entryCompanions" maxlength="60" placeholder="선택 사항"></label></div>
+              <h3>날짜와 이야기</h3>
+              <div class="form-row"><label>날짜<input id="recordDate" type="date" required></label><label>시간<input id="recordTime" type="time" required></label></div>
+              <label class="field-label journal-story-label">이야기 <small>글만 남기는 기록이라면 여기에 적어주세요</small><textarea id="recordStory" rows="8" maxlength="1000" placeholder="이 순간에 대해 적어주세요"></textarea></label>
               <p id="entryError" class="form-error" role="alert"></p>
-              <button id="addEntryButton" class="sprite-button" type="button">이 항목 추가하기</button>
-              <div id="journalEntryList" class="journal-entry-list" aria-live="polite"></div>
-              <div class="palette-preview"><span>사진에서 찾은 색</span><div id="journalPalette" class="swatch-row" aria-label="추출된 색상"></div></div>
-              <label class="consent-line"><input id="aiConsent" type="checkbox"><span>완성할 때 AI로 이름과 효과 초안을 만들기</span></label>
-              <p class="consent-note">AI에는 색·감정·재료·가공 정보만 보냅니다. 사진과 일기 원문은 보내지 않습니다. <a href="/privacy.html" target="_blank" rel="noopener">데이터 안내</a></p>
+              <p class="field-hint">사진·영상은 꽃, 소리는 열매, 위치는 잎, 글은 올빼미 깃털이 됩니다.</p>
             </div>
           </div>
         </div>
+        <p class="journal-scroll-hint">쪽 안을 위로 밀면 나머지 칸이 보여요.</p>
+        <div class="journal-options"><div class="palette-preview"><span>사진에서 찾은 색</span><div id="journalPalette" class="swatch-row" aria-label="추출된 색상"></div></div><label class="consent-line"><input id="aiConsent" type="checkbox"><span>완성할 때 AI로 이름과 효과 초안을 만들기</span></label><p class="consent-note">AI에는 색·감정·재료·가공 정보만 보냅니다. 사진과 일기 원문은 보내지 않습니다. <a href="/privacy.html" target="_blank" rel="noopener">데이터 안내</a></p></div>
         <div class="book-controls">
           <button id="bookBack" class="sprite-button secondary-button" type="button">이전 쪽</button>
           <span id="bookProgress" aria-live="polite">1 / 2</span>
           <button id="bookNext" class="sprite-button" type="button">다음 쪽</button>
+          <button id="finishJournalButton" class="sprite-button primary-button" type="button">재료 확인하기</button>
+          <button id="deleteJournalEntryButton" class="text-link danger-link" type="button" hidden>이 기록 삭제</button>
         </div>
       </section>
 

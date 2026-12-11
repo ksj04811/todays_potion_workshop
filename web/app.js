@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const screenNames = ['registration', 'home', 'journal', 'ingredients', 'process', 'brew', 'result', 'cabinet', 'mailbox'];
 const state = {
   user: null, profile: null, screen: 'registration', photoBlob: null, photoUrl: null, photoName: '', photoPalette: [], palette: [], photoReadId: 0,
-  entries: [], counts: { berry: 0, leaf: 0, flower: 0, feather: 0 }, order: [], processIndex: 0, processProgress: 0,
+  entries: [], entryIndex: 0, currentAudioBlob: null, currentAudioName: '', counts: { berry: 0, leaf: 0, flower: 0, feather: 0 }, order: [], processIndex: 0, processProgress: 0,
   stirAngle: null, stirDistance: 0, brewDone: false, draftId: null, dirty: false, aiSource: 'fallback',
   potions: [], cabinetPage: 0, selectedPotion: null, detailUrls: [], soundOn: localStorage.getItem('potion-sound') !== 'off',
 };
@@ -78,7 +78,7 @@ function clearPhoto() {
   $('photoPreview').removeAttribute('src');
   $('photoPlaceholder').hidden = false;
   $('photoReplace').hidden = true;
-  $('photoFilename').textContent = '사진 없이 시작하면 글이 첫 재료가 돼요.';
+  $('photoFilename').textContent = '사진을 고르면 꽃 재료가 생겨요.';
   $('journalPalette').replaceChildren();
   $('photoError').textContent = '';
 }
@@ -87,6 +87,7 @@ function resetDraft() {
   state.photoReadId++;
   clearPhoto();
   state.entries = [];
+  state.entryIndex = 0; state.currentAudioBlob = null; state.currentAudioName = '';
   state.counts = { berry: 0, leaf: 0, flower: 0, feather: 0 };
   state.order = []; state.processIndex = 0; state.processProgress = 0;
   state.stirDistance = 0; state.brewDone = false;
@@ -97,16 +98,14 @@ function resetDraft() {
   $('entryKind').value = 'photo';
   $('entryFile').value = '';
   $('entryUrl').value = '';
-  $('entryStory').value = '';
-  $('entryWeather').value = '';
-  $('entryCompanions').value = '';
+  $('entryLat').value = ''; $('entryLon').value = '';
+  $('entrySelectedFile').textContent = ''; $('entrySelectedFile').hidden = true;
   $('entryError').textContent = '';
-  updateEntryFields();
+  updateEntryFields(false);
   $('aiConsent').checked = false;
   document.querySelector('input[name="emotion"][value="잔잔함"]').checked = true;
   dateTimeDefaults();
-  $('entryTime').value = $('recordTime').value;
-  renderEntryList();
+  updateJournalStatus();
   $('prepareButton').disabled = true;
   setBookPage(1);
   $('saveError').textContent = '';
@@ -135,9 +134,13 @@ function newPotion() {
 
 function setBookPage(page) {
   $('book').dataset.page = String(page);
-  $('bookProgress').textContent = `${page} / 2`;
-  $('bookBack').textContent = page === 1 ? '공방으로' : '이전 쪽';
-  $('bookNext').textContent = page === 1 ? '다음 쪽' : '재료 확인하기';
+  const mobile = window.matchMedia('(max-width:700px)').matches;
+  $('bookProgress').textContent = `${state.entryIndex + 1}번째 기록${mobile ? ` · ${page === 1 ? '왼쪽' : '오른쪽'}` : ''}`;
+  $('bookBack').textContent = mobile && page === 2 ? '왼쪽 쪽' : state.entryIndex ? '이전 기록' : '공방으로';
+  $('bookNext').textContent = mobile && page === 1 ? '오른쪽 쪽' : state.entryIndex + 1 < state.entries.length ? '다음 기록' : '새 기록 펼치기';
+  $('bookNext').disabled = !(mobile && page === 1) && state.entryIndex === 7 && state.entryIndex + 1 >= state.entries.length;
+  $('finishJournalButton').hidden = mobile && page === 1;
+  $('deleteJournalEntryButton').hidden = state.entryIndex >= state.entries.length;
 }
 
 function renderSwatches(container, palette) {
@@ -171,8 +174,9 @@ async function choosePhoto(file) {
     $('photoPlaceholder').hidden = true;
     $('photoReplace').hidden = false;
     $('photoFilename').textContent = `${file.name} · 보관용 ${Math.round(result.blob.size / 1024)}KB`;
+    $('entryError').textContent = '';
     renderSwatches($('journalPalette'), state.palette);
-    renderEntryList();
+    updateJournalStatus();
   } catch (error) {
     if (reading !== state.photoReadId) return;
     $('photoFilename').textContent = state.photoBlob ? `${state.photoName} · 이전 사진을 유지했어요.` : '사진을 다시 골라주세요.';
@@ -183,101 +187,124 @@ async function choosePhoto(file) {
 function readRecord() {
   const first = getEntries()[0];
   return {
-    record_date: $('recordDate').value,
+    record_date: first?.date || $('recordDate').value,
     record_time: first?.time || $('recordTime').value,
     emotion: first?.mood || '잔잔함',
     story: first?.story || '',
   };
 }
 
-function primaryEntry() {
-  const story = $('recordStory').value.trim();
-  if (!state.photoBlob && !story) return null;
-  return {
-    id: 'primary', kind: state.photoBlob ? 'photo' : 'text', story,
-    time: $('recordTime').value, mood: document.querySelector('input[name="emotion"]:checked')?.value || '잔잔함',
-    weather: $('recordWeather').value, companions: $('recordCompanions').value.trim(),
-    name: state.photoBlob ? state.photoName : '첫 글', blob: state.photoBlob || undefined,
-    palette: state.photoBlob ? state.photoPalette : undefined,
-  };
-}
+function getEntries() { return state.entries; }
 
-function getEntries() { return [primaryEntry(), ...state.entries].filter(Boolean); }
-
-function updateEntryFields() {
+function updateEntryFields(resetMedia = true) {
   const kind = $('entryKind').value;
-  $('entryFileField').hidden = !['photo', 'voice', 'music'].includes(kind);
+  $('photoField').hidden = kind !== 'photo';
+  $('entryFileField').hidden = !['voice', 'music'].includes(kind);
   $('entryUrlField').hidden = !['video', 'voice', 'music'].includes(kind);
   $('entryLocationFields').hidden = kind !== 'location';
-  $('entryFileField').firstChild.textContent = kind === 'photo' ? '사진 파일' : '음성·음악 파일 또는 아래 링크';
-  $('entryFile').accept = kind === 'photo' ? 'image/*' : 'audio/*';
-  $('entryFile').value = '';
-  $('entryUrl').value = '';
-  $('entryError').textContent = '';
+  if (resetMedia) {
+    state.photoReadId++;
+    clearPhoto();
+    state.currentAudioBlob = null; state.currentAudioName = '';
+    $('entryFile').value = ''; $('entryUrl').value = '';
+    $('entryLat').value = ''; $('entryLon').value = '';
+    $('entrySelectedFile').hidden = true;
+    $('entryError').textContent = ''; $('photoError').textContent = '';
+    state.dirty = true;
+    updateJournalStatus();
+  }
 }
 
-function renderEntryList() {
-  const entries = getEntries();
-  state.counts = ingredientCounts(entries);
-  const firstPhoto = entries.find(entry => entry.kind === 'photo');
-  state.palette = firstPhoto?.palette || ['#ab9684'];
+function updateJournalStatus() {
+  state.counts = ingredientCounts(state.entries);
+  const firstPhotoIndex = state.entries.findIndex(entry => entry.kind === 'photo');
+  const currentPhotoFirst = !!state.photoBlob && $('entryKind').value === 'photo' && (firstPhotoIndex < 0 || state.entryIndex <= firstPhotoIndex);
+  state.palette = (currentPhotoFirst ? state.photoPalette : state.entries[firstPhotoIndex]?.palette) || ['#ab9684'];
   renderSwatches($('journalPalette'), state.palette);
-  const list = $('journalEntryList');
-  list.replaceChildren();
-  entries.forEach((entry, index) => {
-    const row = document.createElement('div'); row.className = 'record-item-row';
-    const copy = document.createElement('div');
-    const title = document.createElement('strong');
-    title.textContent = `${index + 1}. ${mediaKinds[entry.kind].label} → ${ingredients[ingredientFor(entry.kind)].name}`;
-    const summary = document.createElement('span');
-    summary.textContent = `${entry.time || ''} ${entry.name || entry.url || entry.story || ''}`.trim().slice(0, 90);
-    copy.append(title, summary); row.append(copy);
-    if (entry.id !== 'primary') {
-      const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '삭제';
-      remove.setAttribute('aria-label', `${index + 1}번 기록 삭제`);
-      remove.addEventListener('click', () => { state.entries = state.entries.filter(item => item.id !== entry.id); state.dirty = true; renderEntryList(); });
-      row.append(remove);
-    }
-    list.append(row);
-  });
-  if (state.screen === 'ingredients') renderIngredients();
+  setBookPage(Number($('book').dataset.page || 1));
 }
 
-async function addEntry() {
+function editorHasContent() {
+  return !!(state.photoBlob || state.currentAudioBlob || $('entryUrl').value.trim() || $('entryLat').value || $('entryLon').value || $('recordStory').value.trim());
+}
+
+function commitEntry() {
   const kind = $('entryKind').value;
-  const file = $('entryFile').files[0];
+  const story = $('recordStory').value.trim();
   const url = usableUrl($('entryUrl').value.trim());
-  const story = $('entryStory').value.trim();
-  const entry = { id: crypto.randomUUID(), kind, story, time: $('entryTime').value || $('recordTime').value,
-    mood: $('entryMood').value, weather: $('entryWeather').value, companions: $('entryCompanions').value.trim() };
-  $('entryError').textContent = '';
-  if (getEntries().length >= 8) { $('entryError').textContent = '한 병에는 기록을 8개까지 담을 수 있어요.'; return; }
-  if (kind === 'text' && !story) { $('entryError').textContent = '글 항목에는 이야기를 적어주세요.'; return; }
-  if (kind === 'video' && !url) { $('entryError').textContent = 'https://로 시작하는 동영상 링크를 적어주세요.'; return; }
-  if (['voice', 'music'].includes(kind) && !file && !url) { $('entryError').textContent = '소리 파일이나 링크를 넣어주세요.'; return; }
+  $('entryError').textContent = ''; $('photoError').textContent = '';
+  const fail = message => { $('entryError').textContent = message; return false; };
+  if (!$('recordDate').value || !$('recordTime').value) return fail('날짜와 시간을 적어주세요.');
+  if (kind === 'photo' && !state.photoBlob) return fail('사진을 골라주세요. 글만 남기려면 왼쪽에서 글을 선택하세요.');
+  if (kind === 'text' && !story) return fail('글 기록에는 이야기를 적어주세요.');
+  if (kind === 'video' && !url) return fail('https://로 시작하는 동영상 링크를 적어주세요.');
+  if (['voice', 'music'].includes(kind) && !state.currentAudioBlob && !url) return fail('소리 파일이나 링크를 넣어주세요.');
+  const existing = state.entries[state.entryIndex];
+  const entry = { id: existing?.id || crypto.randomUUID(), kind, date: $('recordDate').value, time: $('recordTime').value,
+    story, mood: document.querySelector('input[name="emotion"]:checked')?.value || '잔잔함',
+    weather: $('recordWeather').value, companions: $('recordCompanions').value.trim() };
   if (kind === 'location') {
     const lat = Number($('entryLat').value), lon = Number($('entryLon').value);
-    if (!$('entryLat').value || !$('entryLon').value || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
-      $('entryError').textContent = '위도와 경도를 확인해 주세요.'; return;
-    }
+    if (!$('entryLat').value || !$('entryLon').value || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return fail('위도와 경도를 확인해 주세요.');
     entry.lat = lat; entry.lon = lon;
   }
-  if (url) entry.url = url;
-  if (kind === 'photo') {
-    if (!file) { $('entryError').textContent = '사진을 골라주세요.'; return; }
-    try {
-      const analyzed = await analyzePhoto(file);
-      URL.revokeObjectURL(analyzed.previewUrl);
-      entry.blob = analyzed.blob; entry.palette = analyzed.palette; entry.name = file.name;
-    } catch (error) { $('entryError').textContent = error.message || '사진을 읽지 못했어요.'; return; }
-  } else if (file) {
-    if (!file.type.startsWith('audio/') || file.size > 10 * 1024 * 1024) { $('entryError').textContent = '10MB 이하의 소리 파일을 골라주세요.'; return; }
-    entry.blob = file; entry.name = file.name; entry.mime = file.type;
+  if (url && ['video', 'voice', 'music'].includes(kind)) entry.url = url;
+  if (kind === 'photo') { entry.blob = state.photoBlob; entry.name = state.photoName; entry.palette = state.photoPalette; }
+  if (['voice', 'music'].includes(kind) && state.currentAudioBlob) {
+    entry.blob = state.currentAudioBlob; entry.name = state.currentAudioName; entry.mime = state.currentAudioBlob.type;
   }
-  state.entries.push(entry);
+  state.entries[state.entryIndex] = entry;
   state.dirty = true;
-  $('entryFile').value = ''; $('entryUrl').value = ''; $('entryStory').value = ''; $('entryCompanions').value = '';
-  renderEntryList();
+  updateJournalStatus();
+  return true;
+}
+
+function loadEntry(index) {
+  state.photoReadId++;
+  clearPhoto();
+  state.currentAudioBlob = null; state.currentAudioName = '';
+  state.entryIndex = index;
+  const entry = state.entries[index];
+  $('entryKind').value = entry?.kind || 'photo';
+  updateEntryFields(false);
+  $('entryFile').value = '';
+  $('entryUrl').value = entry?.url || '';
+  $('entryLat').value = entry?.lat ?? '';
+  $('entryLon').value = entry?.lon ?? '';
+  $('recordStory').value = entry?.story || '';
+  $('recordWeather').value = entry?.weather || '';
+  $('recordCompanions').value = entry?.companions || '';
+  document.querySelector(`input[name="emotion"][value="${entry?.mood || '잔잔함'}"]`).checked = true;
+  dateTimeDefaults();
+  if (entry?.date) $('recordDate').value = entry.date;
+  else if (state.entries[0]?.date) $('recordDate').value = state.entries[0].date;
+  if (entry?.time) $('recordTime').value = entry.time;
+  $('entryError').textContent = ''; $('photoError').textContent = '';
+  if (entry?.kind === 'photo' && entry.blob) {
+    state.photoBlob = entry.blob; state.photoName = entry.name; state.photoPalette = entry.palette || [];
+    state.photoUrl = URL.createObjectURL(entry.blob);
+    $('photoPreview').src = state.photoUrl; $('photoPreview').hidden = false;
+    $('photoPlaceholder').hidden = true; $('photoReplace').hidden = false;
+    $('photoFilename').textContent = entry.name || '기록 사진';
+  }
+  if (['voice', 'music'].includes(entry?.kind) && entry.blob) {
+    state.currentAudioBlob = entry.blob; state.currentAudioName = entry.name || '소리 파일';
+  }
+  $('entrySelectedFile').textContent = state.currentAudioName;
+  $('entrySelectedFile').hidden = !state.currentAudioName;
+  updateJournalStatus();
+}
+
+async function turnToEntry(index) {
+  const book = $('book');
+  book.classList.add('is-turning');
+  $('bookBack').disabled = $('bookNext').disabled = $('finishJournalButton').disabled = true;
+  await new Promise(resolve => setTimeout(resolve, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260));
+  loadEntry(index);
+  setBookPage(1);
+  $('bookBack').disabled = $('finishJournalButton').disabled = false;
+  book.classList.remove('is-turning');
+  $('journalHeading').scrollIntoView({ block: 'start' });
 }
 
 function renderIngredients() {
@@ -497,7 +524,7 @@ async function openDetail(record) {
       if (!mediaKinds[item.kind]) continue;
       const card = document.createElement('section'); card.className = 'detail-entry';
       const heading = document.createElement('h4'); heading.textContent = `${index + 1}. ${mediaKinds[item.kind].label} · ${ingredients[ingredientFor(item.kind)].name}`;
-      const meta = document.createElement('p'); meta.textContent = [item.time, item.mood, item.weather, item.companions && `함께한 사람: ${item.companions}`].filter(Boolean).join(' · ');
+      const meta = document.createElement('p'); meta.textContent = [item.date || record.record_date, item.time, item.mood, item.weather, item.companions && `함께한 사람: ${item.companions}`].filter(Boolean).join(' · ');
       card.append(heading, meta);
       if (item.story) { const story = document.createElement('p'); story.textContent = item.story; card.append(story); }
       if (item.url && usableUrl(item.url)) {
@@ -626,10 +653,19 @@ function bindEvents() {
     try { const blob = await (await fetch('/candlelit/front.webp')).blob(); await choosePhoto(new File([blob], '공방의 밤.webp', { type: 'image/webp' })); }
     catch { $('photoError').textContent = '샘플 사진을 읽지 못했어요.'; }
   });
-  for (const id of ['recordStory', 'recordTime', 'recordWeather', 'recordCompanions']) $(id).addEventListener('input', () => { state.dirty = true; renderEntryList(); });
-  document.querySelectorAll('input[name="emotion"]').forEach(input => input.addEventListener('change', () => { state.dirty = true; renderEntryList(); }));
+  for (const id of ['recordDate', 'recordTime', 'recordStory', 'recordWeather', 'recordCompanions', 'entryUrl', 'entryLat', 'entryLon']) $(id).addEventListener('input', () => { state.dirty = true; $('entryError').textContent = ''; });
+  document.querySelectorAll('input[name="emotion"]').forEach(input => input.addEventListener('change', () => { state.dirty = true; }));
   $('entryKind').addEventListener('change', updateEntryFields);
-  $('addEntryButton').addEventListener('click', addEntry);
+  $('entryFile').addEventListener('change', event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('audio/') || file.size > 10 * 1024 * 1024) {
+      $('photoError').textContent = '10MB 이하의 소리 파일을 골라주세요.'; event.target.value = ''; return;
+    }
+    state.currentAudioBlob = file; state.currentAudioName = file.name; state.dirty = true;
+    $('entrySelectedFile').textContent = file.name; $('entrySelectedFile').hidden = false;
+    $('photoError').textContent = '';
+  });
   $('entryUseLocation').addEventListener('click', () => {
     if (!navigator.geolocation) { $('entryError').textContent = '이 브라우저에서는 위치를 읽을 수 없어요. 좌표를 직접 입력해 주세요.'; return; }
     navigator.geolocation.getCurrentPosition(position => {
@@ -638,21 +674,34 @@ function bindEvents() {
       $('entryError').textContent = '';
     }, () => { $('entryError').textContent = '위치를 읽지 못했어요. 좌표를 직접 입력할 수 있어요.'; });
   });
-  $('bookBack').addEventListener('click', () => {
-    if ($('book').dataset.page === '2') setBookPage(1);
-    else if (leavingDraft()) showScreen('home');
+  $('bookBack').addEventListener('click', async () => {
+    if (window.matchMedia('(max-width:700px)').matches && $('book').dataset.page === '2') { setBookPage(1); return; }
+    if (state.entryIndex > 0) {
+      if ((state.entryIndex < state.entries.length || editorHasContent()) && !commitEntry()) return;
+      await turnToEntry(state.entryIndex - 1);
+    } else if (leavingDraft()) showScreen('home');
   });
-  $('bookNext').addEventListener('click', () => {
-    if ($('book').dataset.page === '1') {
-      if (!$('recordDate').value || !$('recordTime').value) { $('photoError').textContent = '날짜와 시간을 적어주세요.'; return; }
-      setBookPage(2);
-      $('journalHeading').scrollIntoView({ block: 'start' });
-    } else {
-      if (!getEntries().length) { $('entryError').textContent = '사진이나 글, 다른 매체를 하나 이상 기록해 주세요.'; return; }
-      renderIngredients(); showScreen('ingredients');
+  $('bookNext').addEventListener('click', async () => {
+    if (window.matchMedia('(max-width:700px)').matches && $('book').dataset.page === '1') {
+      setBookPage(2); $('journalHeading').scrollIntoView({ block: 'start' }); return;
     }
+    if (!commitEntry()) return;
+    if (state.entryIndex >= 7) { $('entryError').textContent = '한 병에는 기록을 8개까지 담을 수 있어요.'; return; }
+    await turnToEntry(state.entryIndex + 1);
+  });
+  $('finishJournalButton').addEventListener('click', () => {
+    if (!(state.entryIndex === state.entries.length && state.entries.length && !editorHasContent()) && !commitEntry()) return;
+    renderIngredients(); showScreen('ingredients');
+  });
+  $('deleteJournalEntryButton').addEventListener('click', () => {
+    if (state.entryIndex >= state.entries.length || !window.confirm('이 기록 항목을 삭제할까요?')) return;
+    state.entries.splice(state.entryIndex, 1);
+    state.dirty = true;
+    loadEntry(Math.min(state.entryIndex, state.entries.length));
+    setBookPage(1);
   });
   $('ingredientsBack').addEventListener('click', () => { showScreen('journal'); setBookPage(2); });
+  window.addEventListener('resize', () => { if (state.screen === 'journal') setBookPage(Number($('book').dataset.page || 1)); });
   $('prepareButton').addEventListener('click', () => {
     state.order = getEntries();
     state.processIndex = 0; state.processProgress = 0;
