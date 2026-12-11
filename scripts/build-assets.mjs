@@ -60,6 +60,8 @@ const assets = [
   ['panel-paper.webp', 'panels/panel_paper.png', 220, 86],
   ['slot.webp', 'controls/slot_disc_empty.png', 160, 84],
   ['envelope.webp', 'decos/envelope.png', 210, 84],
+  ['ic-glass.webp', 'icons/ic_glass.png', 96, 84],
+  ['ic-recipes.webp', 'icons/ic_recipes.png', 96, 84],
 ];
 
 const sourceTime = Math.max((await fs.stat(archivePath)).mtimeMs, (await fs.stat(path.resolve('scripts/build-assets.mjs'))).mtimeMs);

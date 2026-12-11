@@ -56,12 +56,21 @@
           <p class="eyebrow">YOUR WORKSHOP</p>
           <h1 id="homeTitle">오늘의<br>포션공방</h1>
           <p id="workshopWelcome" class="home-copy"></p>
-          <div class="home-actions">
-            <button id="startButton" class="sprite-button primary-button" type="button">오늘의 기록 쓰기</button>
-            <button id="viewCabinetButton" class="sprite-button" type="button">나의 물약장</button>
-          </div>
           <p id="homeAccountStatus" class="home-status" role="status"></p>
         </div>
+        <nav class="workshop-nav" aria-label="포션공방 메뉴">
+          <button id="viewCabinetButton" class="workshop-side-link cabinet-entry" type="button">
+            <span class="workshop-nav-disc"><img data-src="/candlelit/ic-glass.webp" alt=""></span>
+            <span>물약장</span>
+          </button>
+          <div class="journal-entry">
+            <button id="startButton" class="sprite-button primary-button workshop-journal-link" type="button"><img data-src="/candlelit/ic-recipes.webp" alt="">일기 쓰기</button>
+          </div>
+          <button id="mailboxButton" class="workshop-side-link mailbox-entry" type="button" disabled aria-label="우편함, 준비 중">
+            <span class="workshop-nav-disc"><img data-src="/candlelit/envelope.webp" alt=""></span>
+            <span>우편함</span><small>준비 중</small>
+          </button>
+        </nav>
       </section>
 
       <section id="journalScreen" class="screen scene-screen desk-screen" aria-labelledby="journalHeading" hidden>

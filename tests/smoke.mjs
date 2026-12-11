@@ -42,6 +42,12 @@ try {
   await page.locator('#homeScreen').waitFor({ state: 'visible' });
   assert.match(await page.locator('#workshopWelcome').textContent(), /달빛 공방/);
   assert.equal(await page.locator('#homeScreen').getAttribute('data-theme'), 'summer');
+  const cabinetLink = await page.locator('#viewCabinetButton').boundingBox();
+  const journalLink = await page.locator('#startButton').boundingBox();
+  const mailboxLink = await page.locator('#mailboxButton').boundingBox();
+  assert.ok(cabinetLink.x < journalLink.x && mailboxLink.x > journalLink.x);
+  assert.ok(journalLink.y > cabinetLink.y && journalLink.y > mailboxLink.y);
+  assert.equal(await page.locator('#mailboxButton').isDisabled(), true);
   await page.waitForLoadState('networkidle');
   assert.equal(loadedArt.has('workshop.webp'), true);
   await page.getByRole('button', { name: '계정', exact: true }).click();
@@ -52,7 +58,7 @@ try {
   await page.getByRole('button', { name: '닫기' }).click();
   await page.screenshot({ path: 'tests/artifacts/home.png', fullPage: true });
 
-  await page.getByRole('button', { name: '오늘의 기록 쓰기' }).click();
+  await page.locator('#startButton').click();
   await page.locator('#bookNext').click();
   assert.match(await page.locator('#photoError').textContent(), /사진을 한 장/);
   await page.getByRole('button', { name: '샘플 사진으로 체험하기' }).click();
@@ -118,13 +124,18 @@ try {
   await page.reload();
   await page.locator('#homeScreen').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#registrationScreen').isVisible(), false);
-  await page.getByRole('button', { name: '나의 물약장' }).click();
+  await page.locator('#viewCabinetButton').click();
   await page.locator('.cabinet-item').first().waitFor();
   await page.locator('.cabinet-item').first().click();
   assert.equal(await page.locator('#detailTitle').textContent(), '달빛의 숨결');
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#deletePotion').click();
   await page.locator('#cabinetEmpty').waitFor({ state: 'visible' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator('#homeNav').click();
+  await page.locator('#homeScreen').waitFor({ state: 'visible' });
+  await page.locator('#toast').waitFor({ state: 'hidden' });
+  await page.screenshot({ path: 'tests/artifacts/home-desktop.png', fullPage: true });
   assert.deepEqual(errors, []);
   console.log('Mobile browser flow passed: registration → record → three processes → brew → save → reload → reread → delete');
 } finally {

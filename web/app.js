@@ -40,6 +40,7 @@ function showScreen(name) {
     if (item === name) loadArt(section);
   }
   state.screen = name;
+  $('cabinetNav').hidden = !state.profile || name === 'home' || name === 'registration';
   window.scrollTo({ top: 0, behavior: 'instant' });
   const heading = $(`${name}Heading`) || $('homeTitle');
   heading?.focus?.({ preventScroll: true });
@@ -394,7 +395,7 @@ async function refreshAccount() {
   $('signInButton').hidden = storeMode !== 'cloud' || !!state.user;
   $('signOutButton').hidden = storeMode !== 'cloud' || !state.user;
   $('deleteAccountButton').hidden = storeMode === 'unconfigured' || (storeMode === 'cloud' && !state.user);
-  $('cabinetNav').hidden = !state.profile;
+  $('cabinetNav').hidden = !state.profile || state.screen === 'home' || state.screen === 'registration';
   $('accountButton').textContent = state.user && storeMode === 'cloud' ? '내 계정' : '계정';
   $('startButton').disabled = storeMode === 'unconfigured';
   if (!state.profile && state.screen !== 'registration') showScreen('registration');
