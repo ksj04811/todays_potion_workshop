@@ -29,13 +29,15 @@ Deno.serve(async req => {
   const admin = createClient(url, getKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY')!);
   const userId = userData.user.id;
   try {
-    while (true) {
-      const { data: objects, error: listError } = await admin.storage.from('potion-photos').list(userId, { limit: 100 });
-      if (listError) throw listError;
-      if (!objects?.length) break;
-      const paths = objects.map(object => `${userId}/${object.name}`);
-      const { error: removeError } = await admin.storage.from('potion-photos').remove(paths);
-      if (removeError) throw removeError;
+    for (const bucket of ['potion-photos', 'potion-media']) {
+      while (true) {
+        const { data: objects, error: listError } = await admin.storage.from(bucket).list(userId, { limit: 100 });
+        if (listError) throw listError;
+        if (!objects?.length) break;
+        const paths = objects.map(object => `${userId}/${object.name}`);
+        const { error: removeError } = await admin.storage.from(bucket).remove(paths);
+        if (removeError) throw removeError;
+      }
     }
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
     if (deleteError) throw deleteError;

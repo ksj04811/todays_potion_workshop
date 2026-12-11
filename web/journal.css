@@ -1,0 +1,27 @@
+.entry-meta-row{margin:10px 0}
+.entry-meta-row select,.entry-meta-row input,.page-content .field-label select,.page-content .field-label input{width:100%;min-width:0;padding:8px;border:1px solid #aa8960;border-radius:3px;background:#fff7e4;color:#392d25;font-size:14px}
+.entry-meta-row button{grid-column:1/-1;justify-self:start}
+.journal-divider{height:1px;background:#ac8a60;margin:18px 0}
+.journal-entry-list{display:grid;gap:8px;margin:15px 0}
+.record-item-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:9px;background:#fff8e5a8;border:1px solid #c2a37c;border-radius:4px;font-size:12px;line-height:1.5}
+.record-item-row strong{display:block;font:600 14px WorkshopSerif,serif}
+.record-item-row button{border:0;background:transparent;color:#8b3d31;min-width:44px;min-height:40px;text-decoration:underline}
+.ingredient-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.ingredient-card .entry-source{font-size:12px;line-height:1.5;min-height:2.4em}
+.detail-entries{display:grid;gap:12px;margin:16px 0}
+.detail-paper{background-image:url('/candlelit/note-tall.webp')}
+.detail-entry{border-top:1px solid #ad906a;padding-top:12px}
+.detail-entry h4{font:600 17px WorkshopSerif,serif;margin:0 0 6px}
+.detail-entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;line-height:1.6}
+.detail-entry img{max-width:100%;max-height:240px;object-fit:contain}
+.detail-entry audio{display:block;max-width:100%;margin:8px 0}
+.detail-entry iframe{width:100%;height:220px;border:1px solid #a88d69;margin:8px 0}
+.detail-entry a{color:#71482e;overflow-wrap:anywhere}
+.process-tool[data-kind="feather"]{left:58%;top:5%;width:16px;height:62%;border:2px solid #6c553f;border-radius:60% 8% 70% 8%;background:linear-gradient(90deg,#735a41,#d6b987 45%,#554335);transform:rotate(25deg)}
+.process-stage.is-striking .process-tool[data-kind="feather"]{transform:rotate(-13deg) translateY(14px)}
+@media(max-width:700px){
+  .ingredient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ingredient-card{min-height:210px}
+  #bookPageTwo{min-height:650px;height:auto}
+  #bookPageTwo .page-content{position:relative;inset:auto;overflow:visible;padding:35px 10% 220px}
+}

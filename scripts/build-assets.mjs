@@ -56,6 +56,7 @@ const assets = [
   ['nightshade.webp', 'icons_xl/ing_nightshade.png', 240, 84],
   ['sage.webp', 'icons_xl/ing_sage.png', 240, 84],
   ['moonpetal.webp', 'icons_xl/ing_moonpetal.png', 240, 84],
+  ['owl-feather.webp', 'icons_xl/ing_owl_feather.png', 240, 84],
   ['btn-slate.webp', 'buttons/btn_slate.png', 276, 88],
   ['panel-paper.webp', 'panels/panel_paper.png', 220, 86],
   ['note-square.webp', 'decos/note_square.png', 480, 84],

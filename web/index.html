@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/onboarding.css">
   <link rel="stylesheet" href="/mailbox.css">
+  <link rel="stylesheet" href="/journal.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -78,23 +79,23 @@
         <div class="scene-intro">
           <p class="eyebrow">01 / RECORD</p>
           <h2 id="journalHeading">포션 노트를 펼치다</h2>
-          <p>오늘의 사진과 그 순간의 마음을 기록하세요.</p>
+          <p>글과 사진, 소리, 위치, 영상을 순서대로 기록하세요.</p>
         </div>
         <div class="book" id="book">
           <div class="book-page" id="bookPageOne">
             <div class="page-content">
               <span class="page-number">I</span>
-              <h3>오늘의 재료</h3>
+              <h3>하루의 첫 장</h3>
               <label class="upload-field" id="photoDropZone" for="photoInput">
                 <input id="photoInput" type="file" accept="image/*">
-                <span id="photoPlaceholder" class="upload-placeholder">✦<strong>사진 한 장 고르기</strong><small>누르거나 사진을 놓아주세요</small></span>
+                <span id="photoPlaceholder" class="upload-placeholder">✦<strong>첫 사진 고르기</strong><small>선택 사항 · 글만 써도 돼요</small></span>
                 <img id="photoPreview" alt="선택한 오늘의 사진" hidden>
                 <span id="photoReplace" class="photo-replace" hidden>사진 바꾸기</span>
               </label>
-              <p id="photoFilename" class="field-hint">아직 사진을 고르지 않았어요.</p>
+              <p id="photoFilename" class="field-hint">사진 없이 시작하면 글이 첫 재료가 돼요.</p>
               <div class="form-row">
                 <label>날짜<input id="recordDate" type="date" required></label>
-                <label>시간<input id="recordTime" type="time" required></label>
+                <label>첫 장의 시간<input id="recordTime" type="time" required></label>
               </div>
               <button id="sampleButton" class="text-link" type="button">샘플 사진으로 체험하기</button>
               <p id="photoError" class="form-error" role="alert"></p>
@@ -103,8 +104,8 @@
           <div class="book-page" id="bookPageTwo">
             <div class="page-content">
               <span class="page-number">II</span>
-              <h3>그날의 이야기</h3>
-              <label class="field-label">짧은 이야기
+              <h3>첫 장의 이야기</h3>
+              <label class="field-label">이야기
                 <textarea id="recordStory" rows="5" maxlength="1000" placeholder="어떤 순간을 담았나요?"></textarea>
               </label>
               <fieldset class="emotion-picker">
@@ -117,6 +118,19 @@
                   <label><input type="radio" name="emotion" value="무거움"><span>☂ 무거움</span></label>
                 </div>
               </fieldset>
+              <div class="form-row entry-meta-row"><label>날씨<select id="recordWeather"><option value="">선택 안 함</option><option>맑음</option><option>흐림</option><option>비</option><option>눈</option><option>바람</option></select></label><label>함께한 사람<input id="recordCompanions" maxlength="60" placeholder="선택 사항"></label></div>
+              <div class="journal-divider"></div>
+              <h3>다음 기록 추가</h3>
+              <label class="field-label">매체 종류<select id="entryKind"><option value="photo">사진 → 꽃</option><option value="video">동영상 링크 → 꽃</option><option value="voice">음성 → 열매</option><option value="music">음악 → 열매</option><option value="location">위치 → 잎</option><option value="text">글만 → 올빼미 깃털</option></select></label>
+              <label id="entryFileField" class="field-label">사진 파일<input id="entryFile" type="file" accept="image/*"></label>
+              <label id="entryUrlField" class="field-label" hidden>링크<input id="entryUrl" type="url" inputmode="url" placeholder="https://..."></label>
+              <div id="entryLocationFields" class="form-row entry-meta-row" hidden><label>위도<input id="entryLat" type="number" min="-90" max="90" step="any" placeholder="37.56"></label><label>경도<input id="entryLon" type="number" min="-180" max="180" step="any" placeholder="126.98"></label><button id="entryUseLocation" class="text-link" type="button">현재 위치 사용</button></div>
+              <label class="field-label">이 항목의 이야기<textarea id="entryStory" rows="3" maxlength="500" placeholder="이 순간에 대해 적어 주세요"></textarea></label>
+              <div class="form-row entry-meta-row"><label>시간<input id="entryTime" type="time"></label><label>기분<select id="entryMood"><option>잔잔함</option><option>기쁨</option><option>설렘</option><option>나른함</option><option>무거움</option></select></label></div>
+              <div class="form-row entry-meta-row"><label>날씨<select id="entryWeather"><option value="">선택 안 함</option><option>맑음</option><option>흐림</option><option>비</option><option>눈</option><option>바람</option></select></label><label>함께한 사람<input id="entryCompanions" maxlength="60" placeholder="선택 사항"></label></div>
+              <p id="entryError" class="form-error" role="alert"></p>
+              <button id="addEntryButton" class="sprite-button" type="button">이 항목 추가하기</button>
+              <div id="journalEntryList" class="journal-entry-list" aria-live="polite"></div>
               <div class="palette-preview"><span>사진에서 찾은 색</span><div id="journalPalette" class="swatch-row" aria-label="추출된 색상"></div></div>
               <label class="consent-line"><input id="aiConsent" type="checkbox"><span>완성할 때 AI로 이름과 효과 초안을 만들기</span></label>
               <p class="consent-note">AI에는 색·감정·재료·가공 정보만 보냅니다. 사진과 일기 원문은 보내지 않습니다. <a href="/privacy.html" target="_blank" rel="noopener">데이터 안내</a></p>
@@ -133,14 +147,10 @@
       <section id="ingredientsScreen" class="screen scene-screen desk-screen" aria-labelledby="ingredientsHeading" hidden>
         <div class="scene-intro">
           <p class="eyebrow">02 / INGREDIENTS</p>
-          <h2 id="ingredientsHeading">재료를 고르다</h2>
-          <p>한 병에 1~6개를 담을 수 있어요. 같은 재료도 여러 번 넣을 수 있습니다.</p>
+          <h2 id="ingredientsHeading">기록에서 태어난 재료</h2>
+          <p>기록마다 재료가 하나씩 생겼어요. 기록 순서대로 가공합니다.</p>
         </div>
-        <div class="ingredient-grid">
-          <article class="ingredient-card" data-ingredient="berry"><img data-src="/candlelit/nightshade.webp" alt="검은 열매가 달린 가지"><h3>밤그늘 열매</h3><p>막자사발에 빻기</p><div class="count-control"><button type="button" data-adjust="-1" aria-label="밤그늘 열매 줄이기">−</button><output id="berryCount">0</output><button type="button" data-adjust="1" aria-label="밤그늘 열매 늘리기">+</button></div></article>
-          <article class="ingredient-card" data-ingredient="leaf"><img data-src="/candlelit/sage.webp" alt="은빛 잎 한 묶음"><h3>은빛 잎</h3><p>잘게 자르기</p><div class="count-control"><button type="button" data-adjust="-1" aria-label="은빛 잎 줄이기">−</button><output id="leafCount">0</output><button type="button" data-adjust="1" aria-label="은빛 잎 늘리기">+</button></div></article>
-          <article class="ingredient-card" data-ingredient="flower"><img data-src="/candlelit/moonpetal.webp" alt="연보라빛 꽃"><h3>달꽃</h3><p>빛깔 추출하기</p><div class="count-control"><button type="button" data-adjust="-1" aria-label="달꽃 줄이기">−</button><output id="flowerCount">0</output><button type="button" data-adjust="1" aria-label="달꽃 늘리기">+</button></div></article>
-        </div>
+        <div id="ingredientGrid" class="ingredient-grid"></div>
         <p id="ingredientSummary" class="scene-note" aria-live="polite">재료를 하나 이상 골라주세요.</p>
         <div class="screen-actions"><button id="ingredientsBack" class="sprite-button secondary-button" type="button">노트로 돌아가기</button><button id="prepareButton" class="sprite-button" type="button" disabled>재료 준비하기</button></div>
       </section>
@@ -214,7 +224,8 @@
           <p id="detailEffect" class="detail-effect"></p>
           <p id="detailStory" class="detail-story"></p>
           <p id="detailIngredients" class="detail-ingredients"></p>
-          <button id="deletePotion" class="text-link danger-link" type="button">이 포션과 사진 삭제</button>
+          <button id="deletePotion" class="text-link danger-link" type="button">이 포션과 첨부 파일 삭제</button>
+          <div id="detailEntries" class="detail-entries"></div>
         </div>
         <div class="screen-actions"><button id="cabinetHomeButton" class="sprite-button secondary-button" type="button">공방으로 돌아가기</button><button id="newPotionButton" class="sprite-button" type="button">새 포션 만들기</button></div>
       </section>
@@ -227,7 +238,7 @@
           <section class="mailbox-paper" aria-labelledby="orderHeading"><h3 id="orderHeading">주문 보내기</h3><form id="orderForm"><label>받는 사람의 우편함 코드<input id="recipientCode" maxlength="12" autocomplete="off" required placeholder="12자리 코드"></label><label>부탁할 이야기<textarea id="orderRequest" maxlength="500" rows="4" required placeholder="어떤 포션을 받고 싶나요?"></textarea></label><button id="sendOrderButton" class="sprite-button" type="submit">주문 보내기</button></form></section>
         </div>
         <div class="mailbox-columns"><section aria-labelledby="incomingHeading"><h3 id="incomingHeading">받은 주문</h3><div id="incomingOrders" class="letter-list"></div></section><section aria-labelledby="outgoingHeading"><h3 id="outgoingHeading">보낸 주문</h3><div id="outgoingOrders" class="letter-list"></div></section></div>
-        <section id="deliveryPanel" class="mailbox-paper delivery-panel" aria-labelledby="deliveryHeading" hidden><h3 id="deliveryHeading">포션 보내기</h3><p id="deliveryOrderText"></p><form id="deliveryForm"><label>보관한 포션<select id="deliveryPotion" required></select></label><fieldset><legend>상대에게 보여줄 내용</legend><label><input type="checkbox" name="shareField" value="title" checked> 이름</label><label><input type="checkbox" name="shareField" value="effect" checked> 효과</label><label><input type="checkbox" name="shareField" value="photo"> 사진</label><label><input type="checkbox" name="shareField" value="story"> 일기 이야기</label><label><input type="checkbox" name="shareField" value="date"> 날짜·시간</label><label><input type="checkbox" name="shareField" value="emotion"> 기분</label><label><input type="checkbox" name="shareField" value="ingredients"> 재료</label></fieldset><label>함께 전할 말<textarea id="deliveryMessage" maxlength="500" rows="3" placeholder="선택 사항"></textarea></label><p>체크한 내용만 상대에게 전달됩니다. 전송 후에는 되돌릴 수 없어요.</p><button id="sendDeliveryButton" class="sprite-button" type="submit">선택한 내용 전송</button><button id="cancelDeliveryButton" class="text-link" type="button">취소</button></form></section>
+        <section id="deliveryPanel" class="mailbox-paper delivery-panel" aria-labelledby="deliveryHeading" hidden><h3 id="deliveryHeading">포션 보내기</h3><p id="deliveryOrderText"></p><form id="deliveryForm"><label>보관한 포션<select id="deliveryPotion" required></select></label><fieldset><legend>상대에게 보여줄 내용</legend><label><input type="checkbox" name="shareField" value="title" checked> 이름</label><label><input type="checkbox" name="shareField" value="effect" checked> 효과</label><label><input type="checkbox" name="shareField" value="photo"> 첫 사진</label><label><input type="checkbox" name="shareField" value="story"> 첫 장의 이야기</label><label><input type="checkbox" name="shareField" value="date"> 날짜·시간</label><label><input type="checkbox" name="shareField" value="emotion"> 기분</label><label><input type="checkbox" name="shareField" value="ingredients"> 재료</label></fieldset><label>함께 전할 말<textarea id="deliveryMessage" maxlength="500" rows="3" placeholder="선택 사항"></textarea></label><p>체크한 내용만 상대에게 전달됩니다. 전송 후에는 되돌릴 수 없어요.</p><button id="sendDeliveryButton" class="sprite-button" type="submit">선택한 내용 전송</button><button id="cancelDeliveryButton" class="text-link" type="button">취소</button></form></section>
         <div class="screen-actions"><button id="mailboxHomeButton" class="sprite-button secondary-button" type="button">공방으로 돌아가기</button></div>
       </section>
     </main>

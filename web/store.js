@@ -89,24 +89,45 @@ export async function signOut() {
   if (error) throw error;
 }
 
-export async function savePotion(record, photoBlob, user) {
+export async function savePotion(record, user) {
   if (storeMode === 'unconfigured') throw new Error('서버 설정이 필요합니다.');
   if (storeMode === 'demo') {
-    const saved = { ...record, owner_id: user.id, photo_blob: photoBlob, photo_path: null };
+    const photo = record.record_items.find(item => item.kind === 'photo');
+    const saved = { ...record, owner_id: user.id, photo_blob: photo?.blob || null, photo_path: null };
     await demoRequest('put', saved);
     return saved;
   }
   if (!user) throw new Error('로그인 후 보관할 수 있습니다.');
-  const photoPath = `${user.id}/${record.id}-${crypto.randomUUID()}.jpg`;
-  const { error: uploadError } = await supabase.storage.from('potion-photos').upload(photoPath, photoBlob, {
-    contentType: 'image/jpeg', upsert: false, cacheControl: '3600',
-  });
-  if (uploadError) throw new Error('사진 저장에 실패했어요. 다시 시도해 주세요.');
-  const row = { ...record, owner_id: user.id, photo_path: photoPath };
+  const uploaded = [];
+  let photoPath = null;
+  const items = [];
+  try {
+    for (const item of record.record_items) {
+      const { blob, ...saved } = item;
+      if (blob) {
+        const photo = item.kind === 'photo';
+        const bucket = photo ? 'potion-photos' : 'potion-media';
+        const extension = photo ? 'jpg' : (item.name?.split('.').pop() || 'audio').replace(/[^a-z0-9]/gi, '').slice(0, 8);
+        const path = `${user.id}/${record.id}-${item.id}-${crypto.randomUUID()}.${extension}`;
+        const { error } = await supabase.storage.from(bucket).upload(path, blob, {
+          contentType: photo ? 'image/jpeg' : item.mime, upsert: false, cacheControl: '3600',
+        });
+        if (error) throw new Error(`${photo ? '사진' : '소리 파일'} 저장에 실패했어요. 다시 시도해 주세요.`);
+        uploaded.push({ bucket, path });
+        saved[photo ? 'photo_path' : 'media_path'] = path;
+        if (photo && !photoPath) photoPath = path;
+      }
+      items.push(saved);
+    }
+  } catch (error) {
+    for (const { bucket, path } of uploaded) await supabase.storage.from(bucket).remove([path]);
+    throw error;
+  }
+  const row = { ...record, record_items: items, owner_id: user.id, photo_path: photoPath };
   const { data, error: insertError } = await supabase.from('potions').insert(row).select().single();
   if (insertError) {
     const { data: existing } = await supabase.from('potions').select('*').eq('id', record.id).maybeSingle();
-    await supabase.storage.from('potion-photos').remove([photoPath]);
+    for (const { bucket, path } of uploaded) await supabase.storage.from(bucket).remove([path]);
     if (existing) return existing;
     throw new Error('기록 저장에 실패했어요. 다시 시도해 주세요.');
   }
@@ -129,15 +150,30 @@ export async function photoUrlFor(record) {
   return URL.createObjectURL(data);
 }
 
+export async function itemUrlFor(item) {
+  if (item.blob) return URL.createObjectURL(item.blob);
+  const path = item.photo_path || item.media_path;
+  if (!path || !supabase) return null;
+  const bucket = item.photo_path ? 'potion-photos' : 'potion-media';
+  const { data, error } = await supabase.storage.from(bucket).download(path);
+  if (error) throw new Error('첨부 파일을 불러오지 못했어요.');
+  return URL.createObjectURL(data);
+}
+
 export async function removePotion(record) {
   if (storeMode === 'demo') { await demoRequest('delete', record.id); return; }
   if (!supabase) throw new Error('서버 설정이 필요합니다.');
   const { error } = await supabase.from('potions').delete().eq('id', record.id);
   if (error) throw error;
-  if (record.photo_path) {
-    const { error: imageError } = await supabase.storage.from('potion-photos').remove([record.photo_path]);
-    if (imageError) throw new Error('포션은 삭제됐지만 사진 삭제에 실패했습니다. 계정 삭제로 남은 사진을 정리할 수 있습니다.');
+  const photos = [...new Set([record.photo_path, ...(record.record_items || []).map(item => item.photo_path)].filter(Boolean))];
+  const media = [...new Set((record.record_items || []).map(item => item.media_path).filter(Boolean))];
+  let failed = false;
+  for (const [bucket, paths] of [['potion-photos', photos], ['potion-media', media]]) {
+    if (!paths.length) continue;
+    const { error: removeError } = await supabase.storage.from(bucket).remove(paths);
+    if (removeError) failed = true;
   }
+  if (failed) throw new Error('포션은 삭제됐지만 첨부 파일 삭제에 실패했습니다. 계정 삭제로 남은 파일을 정리할 수 있습니다.');
 }
 
 export async function removeAccount() {

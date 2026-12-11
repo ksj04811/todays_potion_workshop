@@ -1,16 +1,17 @@
 import { analyzePhoto } from './colors.js';
-import { ingredients, countIngredients, describeIngredients, makeDefaultCopy } from './data.js';
+import { ingredients, describeIngredients, makeDefaultCopy } from './data.js';
 import { generatePotionCopy } from './ai.js';
-import { storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, photoUrlFor, removePotion, removeAccount } from './store.js';
+import { storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, photoUrlFor, itemUrlFor, removePotion, removeAccount } from './store.js';
 import { createMailbox } from './mailbox.js';
+import { mediaKinds, ingredientFor, ingredientCounts, usableUrl } from './media.js';
 
 const $ = id => document.getElementById(id);
 const screenNames = ['registration', 'home', 'journal', 'ingredients', 'process', 'brew', 'result', 'cabinet', 'mailbox'];
 const state = {
-  user: null, profile: null, screen: 'registration', photoBlob: null, photoUrl: null, photoName: '', palette: [], photoReadId: 0,
-  counts: { berry: 0, leaf: 0, flower: 0 }, order: [], processIndex: 0, processProgress: 0,
+  user: null, profile: null, screen: 'registration', photoBlob: null, photoUrl: null, photoName: '', photoPalette: [], palette: [], photoReadId: 0,
+  entries: [], counts: { berry: 0, leaf: 0, flower: 0, feather: 0 }, order: [], processIndex: 0, processProgress: 0,
   stirAngle: null, stirDistance: 0, brewDone: false, draftId: null, dirty: false, aiSource: 'fallback',
-  potions: [], cabinetPage: 0, selectedPotion: null, detailUrl: null, soundOn: localStorage.getItem('potion-sound') !== 'off',
+  potions: [], cabinetPage: 0, selectedPotion: null, detailUrls: [], soundOn: localStorage.getItem('potion-sound') !== 'off',
 };
 let toastTimer;
 let audioContext;
@@ -72,12 +73,12 @@ function dateTimeDefaults() {
 
 function clearPhoto() {
   if (state.photoUrl) URL.revokeObjectURL(state.photoUrl);
-  state.photoBlob = null; state.photoUrl = null; state.photoName = ''; state.palette = [];
+  state.photoBlob = null; state.photoUrl = null; state.photoName = ''; state.photoPalette = []; state.palette = [];
   $('photoPreview').hidden = true;
   $('photoPreview').removeAttribute('src');
   $('photoPlaceholder').hidden = false;
   $('photoReplace').hidden = true;
-  $('photoFilename').textContent = '아직 사진을 고르지 않았어요.';
+  $('photoFilename').textContent = '사진 없이 시작하면 글이 첫 재료가 돼요.';
   $('journalPalette').replaceChildren();
   $('photoError').textContent = '';
 }
@@ -85,15 +86,28 @@ function clearPhoto() {
 function resetDraft() {
   state.photoReadId++;
   clearPhoto();
-  state.counts = { berry: 0, leaf: 0, flower: 0 };
+  state.entries = [];
+  state.counts = { berry: 0, leaf: 0, flower: 0, feather: 0 };
   state.order = []; state.processIndex = 0; state.processProgress = 0;
   state.stirDistance = 0; state.brewDone = false;
   state.draftId = crypto.randomUUID(); state.dirty = false; state.aiSource = 'fallback';
   $('recordStory').value = '';
+  $('recordWeather').value = '';
+  $('recordCompanions').value = '';
+  $('entryKind').value = 'photo';
+  $('entryFile').value = '';
+  $('entryUrl').value = '';
+  $('entryStory').value = '';
+  $('entryWeather').value = '';
+  $('entryCompanions').value = '';
+  $('entryError').textContent = '';
+  updateEntryFields();
   $('aiConsent').checked = false;
   document.querySelector('input[name="emotion"][value="잔잔함"]').checked = true;
   dateTimeDefaults();
-  renderIngredients();
+  $('entryTime').value = $('recordTime').value;
+  renderEntryList();
+  $('prepareButton').disabled = true;
   setBookPage(1);
   $('saveError').textContent = '';
   $('aiStatus').textContent = '';
@@ -123,7 +137,7 @@ function setBookPage(page) {
   $('book').dataset.page = String(page);
   $('bookProgress').textContent = `${page} / 2`;
   $('bookBack').textContent = page === 1 ? '공방으로' : '이전 쪽';
-  $('bookNext').textContent = page === 1 ? '다음 쪽' : '재료 고르기';
+  $('bookNext').textContent = page === 1 ? '다음 쪽' : '재료 확인하기';
 }
 
 function renderSwatches(container, palette) {
@@ -149,6 +163,7 @@ async function choosePhoto(file) {
     state.photoBlob = result.blob;
     state.photoUrl = result.previewUrl;
     state.photoName = file.name;
+    state.photoPalette = result.palette;
     state.palette = result.palette;
     state.dirty = true;
     $('photoPreview').src = result.previewUrl;
@@ -157,6 +172,7 @@ async function choosePhoto(file) {
     $('photoReplace').hidden = false;
     $('photoFilename').textContent = `${file.name} · 보관용 ${Math.round(result.blob.size / 1024)}KB`;
     renderSwatches($('journalPalette'), state.palette);
+    renderEntryList();
   } catch (error) {
     if (reading !== state.photoReadId) return;
     $('photoFilename').textContent = state.photoBlob ? `${state.photoName} · 이전 사진을 유지했어요.` : '사진을 다시 골라주세요.';
@@ -165,34 +181,128 @@ async function choosePhoto(file) {
 }
 
 function readRecord() {
+  const first = getEntries()[0];
   return {
     record_date: $('recordDate').value,
-    record_time: $('recordTime').value,
-    emotion: document.querySelector('input[name="emotion"]:checked')?.value || '잔잔함',
-    story: $('recordStory').value.trim(),
+    record_time: first?.time || $('recordTime').value,
+    emotion: first?.mood || '잔잔함',
+    story: first?.story || '',
   };
 }
 
-function renderIngredients() {
-  const total = countIngredients(state.counts);
-  for (const key of Object.keys(ingredients)) {
-    $(`${key}Count`).textContent = String(state.counts[key]);
-    const card = document.querySelector(`[data-ingredient="${key}"]`);
-    card.classList.toggle('is-selected', state.counts[key] > 0);
-    card.querySelector('[data-adjust="-1"]').disabled = state.counts[key] === 0;
-    card.querySelector('[data-adjust="1"]').disabled = total >= 6;
-  }
-  $('prepareButton').disabled = total === 0;
-  $('ingredientSummary').textContent = total ? `${total}개 선택 · ${describeIngredients(state.counts)}` : '재료를 하나 이상 골라주세요.';
+function primaryEntry() {
+  const story = $('recordStory').value.trim();
+  if (!state.photoBlob && !story) return null;
+  return {
+    id: 'primary', kind: state.photoBlob ? 'photo' : 'text', story,
+    time: $('recordTime').value, mood: document.querySelector('input[name="emotion"]:checked')?.value || '잔잔함',
+    weather: $('recordWeather').value, companions: $('recordCompanions').value.trim(),
+    name: state.photoBlob ? state.photoName : '첫 글', blob: state.photoBlob || undefined,
+    palette: state.photoBlob ? state.photoPalette : undefined,
+  };
 }
 
-function currentIngredientKey() { return state.order[state.processIndex]; }
+function getEntries() { return [primaryEntry(), ...state.entries].filter(Boolean); }
+
+function updateEntryFields() {
+  const kind = $('entryKind').value;
+  $('entryFileField').hidden = !['photo', 'voice', 'music'].includes(kind);
+  $('entryUrlField').hidden = !['video', 'voice', 'music'].includes(kind);
+  $('entryLocationFields').hidden = kind !== 'location';
+  $('entryFileField').firstChild.textContent = kind === 'photo' ? '사진 파일' : '음성·음악 파일 또는 아래 링크';
+  $('entryFile').accept = kind === 'photo' ? 'image/*' : 'audio/*';
+  $('entryFile').value = '';
+  $('entryUrl').value = '';
+  $('entryError').textContent = '';
+}
+
+function renderEntryList() {
+  const entries = getEntries();
+  state.counts = ingredientCounts(entries);
+  const firstPhoto = entries.find(entry => entry.kind === 'photo');
+  state.palette = firstPhoto?.palette || ['#ab9684'];
+  renderSwatches($('journalPalette'), state.palette);
+  const list = $('journalEntryList');
+  list.replaceChildren();
+  entries.forEach((entry, index) => {
+    const row = document.createElement('div'); row.className = 'record-item-row';
+    const copy = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = `${index + 1}. ${mediaKinds[entry.kind].label} → ${ingredients[ingredientFor(entry.kind)].name}`;
+    const summary = document.createElement('span');
+    summary.textContent = `${entry.time || ''} ${entry.name || entry.url || entry.story || ''}`.trim().slice(0, 90);
+    copy.append(title, summary); row.append(copy);
+    if (entry.id !== 'primary') {
+      const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '삭제';
+      remove.setAttribute('aria-label', `${index + 1}번 기록 삭제`);
+      remove.addEventListener('click', () => { state.entries = state.entries.filter(item => item.id !== entry.id); state.dirty = true; renderEntryList(); });
+      row.append(remove);
+    }
+    list.append(row);
+  });
+  if (state.screen === 'ingredients') renderIngredients();
+}
+
+async function addEntry() {
+  const kind = $('entryKind').value;
+  const file = $('entryFile').files[0];
+  const url = usableUrl($('entryUrl').value.trim());
+  const story = $('entryStory').value.trim();
+  const entry = { id: crypto.randomUUID(), kind, story, time: $('entryTime').value || $('recordTime').value,
+    mood: $('entryMood').value, weather: $('entryWeather').value, companions: $('entryCompanions').value.trim() };
+  $('entryError').textContent = '';
+  if (getEntries().length >= 8) { $('entryError').textContent = '한 병에는 기록을 8개까지 담을 수 있어요.'; return; }
+  if (kind === 'text' && !story) { $('entryError').textContent = '글 항목에는 이야기를 적어주세요.'; return; }
+  if (kind === 'video' && !url) { $('entryError').textContent = 'https://로 시작하는 동영상 링크를 적어주세요.'; return; }
+  if (['voice', 'music'].includes(kind) && !file && !url) { $('entryError').textContent = '소리 파일이나 링크를 넣어주세요.'; return; }
+  if (kind === 'location') {
+    const lat = Number($('entryLat').value), lon = Number($('entryLon').value);
+    if (!$('entryLat').value || !$('entryLon').value || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      $('entryError').textContent = '위도와 경도를 확인해 주세요.'; return;
+    }
+    entry.lat = lat; entry.lon = lon;
+  }
+  if (url) entry.url = url;
+  if (kind === 'photo') {
+    if (!file) { $('entryError').textContent = '사진을 골라주세요.'; return; }
+    try {
+      const analyzed = await analyzePhoto(file);
+      URL.revokeObjectURL(analyzed.previewUrl);
+      entry.blob = analyzed.blob; entry.palette = analyzed.palette; entry.name = file.name;
+    } catch (error) { $('entryError').textContent = error.message || '사진을 읽지 못했어요.'; return; }
+  } else if (file) {
+    if (!file.type.startsWith('audio/') || file.size > 10 * 1024 * 1024) { $('entryError').textContent = '10MB 이하의 소리 파일을 골라주세요.'; return; }
+    entry.blob = file; entry.name = file.name; entry.mime = file.type;
+  }
+  state.entries.push(entry);
+  state.dirty = true;
+  $('entryFile').value = ''; $('entryUrl').value = ''; $('entryStory').value = ''; $('entryCompanions').value = '';
+  renderEntryList();
+}
+
+function renderIngredients() {
+  const entries = getEntries();
+  const grid = $('ingredientGrid'); grid.replaceChildren();
+  entries.forEach((entry, index) => {
+    const key = ingredientFor(entry.kind), item = ingredients[key];
+    const card = document.createElement('article'); card.className = 'ingredient-card'; card.dataset.ingredient = key;
+    const img = document.createElement('img'); img.src = item.art; img.alt = item.name;
+    const title = document.createElement('h3'); title.textContent = `${index + 1}. ${item.name}`;
+    const source = document.createElement('p'); source.className = 'entry-source'; source.textContent = `${mediaKinds[entry.kind].label} 기록에서 생성`;
+    card.append(img, title, source); grid.append(card);
+  });
+  $('prepareButton').disabled = entries.length === 0;
+  $('ingredientSummary').textContent = entries.length ? `${entries.length}개 자동 생성 · ${describeIngredients(state.counts)}` : '노트에 기록을 하나 이상 추가해 주세요.';
+}
+
+function currentIngredientKey() { return ingredientFor(state.order[state.processIndex]?.kind); }
 
 function renderProcess() {
   const key = currentIngredientKey();
   const item = ingredients[key];
   $('processHeading').textContent = `${item.name} ${item.action}`;
-  $('processDescription').textContent = `${item.name} ${state.counts[key]}개를 모아 한 번 가공합니다.`;
+  const entry = state.order[state.processIndex];
+  $('processDescription').textContent = `${state.processIndex + 1}/${state.order.length} · ${mediaKinds[entry.kind].label} 기록에서 생긴 재료를 가공합니다.`;
   $('processIngredient').src = item.art;
   $('processIngredient').alt = item.name;
   $('processTool').dataset.kind = key;
@@ -279,7 +389,7 @@ async function prepareResult() {
   if (!state.brewDone) return;
   setPotionColors($('resultBottle'), state.palette);
   const record = readRecord();
-  const summary = { palette: state.palette, emotion: record.emotion, ingredients: { ...state.counts }, processing: ['berry:crush', 'leaf:cut', 'flower:extract'].filter((_, i) => state.counts[['berry', 'leaf', 'flower'][i]] > 0) };
+  const summary = { palette: state.palette, emotion: record.emotion, ingredients: { ...state.counts }, processing: state.order.map(entry => `${ingredientFor(entry.kind)}:${ingredients[ingredientFor(entry.kind)].action}`) };
   const initial = makeDefaultCopy(summary);
   $('potionTitle').value = initial.title;
   $('potionEffect').value = initial.effect;
@@ -307,16 +417,16 @@ async function saveCurrentPotion() {
   const title = $('potionTitle').value.trim();
   const effect = $('potionEffect').value.trim();
   if (!title || !effect) { $('saveError').textContent = '이름과 효과를 모두 적어주세요.'; return; }
-  if (!state.photoBlob) { $('saveError').textContent = '사진이 사라졌어요. 다시 기록해 주세요.'; return; }
   const row = {
     id: state.draftId, created_at: new Date().toISOString(), ...readRecord(), palette: state.palette,
     ingredients: state.counts, appearance: { bottle: 'potion-hero', palette: state.palette },
+    record_items: getEntries(),
     title, effect, ai_source: state.aiSource,
   };
   $('savePotion').disabled = true;
   $('saveError').textContent = '';
   try {
-    await savePotion(row, state.photoBlob, state.user);
+    await savePotion(row, state.user);
     state.dirty = false;
     showToast('포션을 물약장에 보관했어요.');
     await openCabinet();
@@ -330,10 +440,11 @@ function bottleMarkup() {
 }
 
 function releaseDetailPhoto() {
-  if (state.detailUrl) URL.revokeObjectURL(state.detailUrl);
-  state.detailUrl = null;
+  for (const url of state.detailUrls) URL.revokeObjectURL(url);
+  state.detailUrls = [];
   $('detailPhoto').hidden = true;
   $('detailPhoto').removeAttribute('src');
+  $('detailEntries').replaceChildren();
 }
 
 function renderCabinet() {
@@ -371,6 +482,7 @@ async function openCabinet() {
 
 async function openDetail(record) {
   state.selectedPotion = record;
+  $('potionDetail').dataset.ready = 'false';
   $('potionDetail').hidden = false;
   $('detailTitle').textContent = record.title;
   $('detailDate').textContent = `${record.record_date} ${record.record_time} · ${record.emotion}`;
@@ -378,11 +490,57 @@ async function openDetail(record) {
   $('detailStory').textContent = record.story || '이날은 짧은 이야기를 남기지 않았어요.';
   $('detailIngredients').textContent = `재료: ${describeIngredients(record.ingredients || {})}`;
   releaseDetailPhoto();
+  const items = Array.isArray(record.record_items) ? record.record_items : [];
+  $('detailStory').hidden = items.length > 0;
+  if (items.length) {
+    for (const [index, item] of items.entries()) {
+      if (!mediaKinds[item.kind]) continue;
+      const card = document.createElement('section'); card.className = 'detail-entry';
+      const heading = document.createElement('h4'); heading.textContent = `${index + 1}. ${mediaKinds[item.kind].label} · ${ingredients[ingredientFor(item.kind)].name}`;
+      const meta = document.createElement('p'); meta.textContent = [item.time, item.mood, item.weather, item.companions && `함께한 사람: ${item.companions}`].filter(Boolean).join(' · ');
+      card.append(heading, meta);
+      if (item.story) { const story = document.createElement('p'); story.textContent = item.story; card.append(story); }
+      if (item.url && usableUrl(item.url)) {
+        const link = document.createElement('a'); link.href = usableUrl(item.url); link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = item.url;
+        card.append(link);
+      }
+      if (item.kind === 'location' && Number.isFinite(item.lat) && Number.isFinite(item.lon)) {
+        const lat = item.lat, lon = item.lon, delta = .008;
+        const map = document.createElement('iframe'); map.loading = 'lazy'; map.title = `${index + 1}번 기록의 지도`;
+        map.referrerPolicy = 'no-referrer';
+        map.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lon-delta},${lat-delta},${lon+delta},${lat+delta}&layer=mapnik&marker=${lat},${lon}`;
+        card.append(map);
+        const mapLink = document.createElement('a');
+        mapLink.href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
+        mapLink.target = '_blank'; mapLink.rel = 'noopener noreferrer'; mapLink.textContent = '지도를 새 창에서 열기';
+        card.append(mapLink);
+      }
+      $('detailEntries').append(card);
+      if (item.blob || item.photo_path || item.media_path) {
+        try {
+          const url = await itemUrlFor(item);
+          if (state.selectedPotion !== record) { if (url) URL.revokeObjectURL(url); return; }
+          if (url) {
+            state.detailUrls.push(url);
+            const media = document.createElement(item.kind === 'photo' ? 'img' : 'audio');
+            media.src = url;
+            if (item.kind === 'photo') media.alt = item.name || '기록 사진';
+            else media.controls = true;
+            card.append(media);
+          }
+        } catch (error) { showToast(error.message); }
+      }
+    }
+    $('potionDetail').dataset.ready = 'true';
+    $('potionDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   try {
     const url = await photoUrlFor(record);
     if (state.selectedPotion !== record) { if (url) URL.revokeObjectURL(url); return; }
-    if (url) { state.detailUrl = url; $('detailPhoto').src = url; $('detailPhoto').hidden = false; }
+    if (url) { state.detailUrls.push(url); $('detailPhoto').src = url; $('detailPhoto').hidden = false; }
   } catch (error) { showToast(error.message); }
+  $('potionDetail').dataset.ready = 'true';
   $('potionDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -468,29 +626,35 @@ function bindEvents() {
     try { const blob = await (await fetch('/candlelit/front.webp')).blob(); await choosePhoto(new File([blob], '공방의 밤.webp', { type: 'image/webp' })); }
     catch { $('photoError').textContent = '샘플 사진을 읽지 못했어요.'; }
   });
+  for (const id of ['recordStory', 'recordTime', 'recordWeather', 'recordCompanions']) $(id).addEventListener('input', () => { state.dirty = true; renderEntryList(); });
+  document.querySelectorAll('input[name="emotion"]').forEach(input => input.addEventListener('change', () => { state.dirty = true; renderEntryList(); }));
+  $('entryKind').addEventListener('change', updateEntryFields);
+  $('addEntryButton').addEventListener('click', addEntry);
+  $('entryUseLocation').addEventListener('click', () => {
+    if (!navigator.geolocation) { $('entryError').textContent = '이 브라우저에서는 위치를 읽을 수 없어요. 좌표를 직접 입력해 주세요.'; return; }
+    navigator.geolocation.getCurrentPosition(position => {
+      $('entryLat').value = String(position.coords.latitude.toFixed(6));
+      $('entryLon').value = String(position.coords.longitude.toFixed(6));
+      $('entryError').textContent = '';
+    }, () => { $('entryError').textContent = '위치를 읽지 못했어요. 좌표를 직접 입력할 수 있어요.'; });
+  });
   $('bookBack').addEventListener('click', () => {
     if ($('book').dataset.page === '2') setBookPage(1);
     else if (leavingDraft()) showScreen('home');
   });
   $('bookNext').addEventListener('click', () => {
     if ($('book').dataset.page === '1') {
-      if (!state.photoBlob) { $('photoError').textContent = '사진을 한 장 골라주세요.'; return; }
       if (!$('recordDate').value || !$('recordTime').value) { $('photoError').textContent = '날짜와 시간을 적어주세요.'; return; }
       setBookPage(2);
       $('journalHeading').scrollIntoView({ block: 'start' });
-    } else { showScreen('ingredients'); renderIngredients(); }
+    } else {
+      if (!getEntries().length) { $('entryError').textContent = '사진이나 글, 다른 매체를 하나 이상 기록해 주세요.'; return; }
+      renderIngredients(); showScreen('ingredients');
+    }
   });
-  document.querySelectorAll('.ingredient-card').forEach(card => card.addEventListener('click', event => {
-    const button = event.target.closest('[data-adjust]');
-    if (!button) return;
-    const key = card.dataset.ingredient;
-    const next = state.counts[key] + Number(button.dataset.adjust);
-    if (next < 0 || countIngredients(state.counts) - state.counts[key] + next > 6) return;
-    state.counts[key] = next; state.dirty = true; renderIngredients(); sound('cut');
-  }));
   $('ingredientsBack').addEventListener('click', () => { showScreen('journal'); setBookPage(2); });
   $('prepareButton').addEventListener('click', () => {
-    state.order = Object.keys(ingredients).filter(key => state.counts[key] > 0);
+    state.order = getEntries();
     state.processIndex = 0; state.processProgress = 0;
     $('processAction').disabled = false; renderProcess(); showScreen('process');
   });
@@ -504,7 +668,7 @@ function bindEvents() {
   processPad.addEventListener('pointerdown', event => {
     processPad.setPointerCapture(event.pointerId);
     const key = currentIngredientKey();
-    if (key === 'berry') processAction();
+    if (key === 'berry' || key === 'feather') processAction();
     if (key === 'leaf') processPad.dataset.startX = String(event.clientX);
     if (key === 'flower') flowerTimer = setTimeout(processAction, 620);
   });
@@ -537,7 +701,7 @@ function bindEvents() {
   $('cabinetNext').addEventListener('click', () => { state.cabinetPage++; renderCabinet(); });
   $('closeDetail').addEventListener('click', () => { state.selectedPotion = null; $('potionDetail').hidden = true; releaseDetailPhoto(); });
   $('deletePotion').addEventListener('click', async () => {
-    if (!state.selectedPotion || !window.confirm('이 포션과 사진을 삭제할까요?')) return;
+    if (!state.selectedPotion || !window.confirm('이 포션과 첨부 파일을 삭제할까요?')) return;
     try { await removePotion(state.selectedPotion); state.selectedPotion = null; $('potionDetail').hidden = true; releaseDetailPhoto(); state.potions = await listPotions(state.user); renderCabinet(); showToast('포션을 삭제했습니다.'); }
     catch (error) { showToast(error.message || '삭제하지 못했어요.'); }
   });

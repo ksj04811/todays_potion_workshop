@@ -15,6 +15,7 @@ export function createMailbox({ getUser, getProfile, showScreen, showToast }) {
   let orders = [];
   let deliveries = [];
   let activeOrder = null;
+  let deliveryPotions = [];
   let photoUrls = [];
   let opened = false;
   let requestId = 0;
@@ -27,7 +28,7 @@ export function createMailbox({ getUser, getProfile, showScreen, showToast }) {
   function clear() {
     requestId++;
     releasePhotos();
-    orders = []; deliveries = []; activeOrder = null;
+    orders = []; deliveries = []; activeOrder = null; deliveryPotions = [];
     $('myMailboxCode').textContent = '············';
     $('incomingOrders').replaceChildren();
     $('outgoingOrders').replaceChildren();
@@ -127,11 +128,13 @@ export function createMailbox({ getUser, getProfile, showScreen, showToast }) {
 
   async function openDelivery(order) {
     activeOrder = order;
+    $('deliveryForm').reset();
     $('deliveryOrderText').textContent = `${order.sender_name}님: ${order.request_text}`;
     const select = $('deliveryPotion');
     select.replaceChildren();
     try {
       const potions = await listPotions(getUser());
+      deliveryPotions = potions;
       for (const potion of potions) {
         const option = element('option', '', `${potion.title} · ${potion.record_date}`);
         option.value = potion.id;
@@ -143,9 +146,19 @@ export function createMailbox({ getUser, getProfile, showScreen, showToast }) {
         select.append(option);
       }
       $('sendDeliveryButton').disabled = storeMode !== 'cloud' || !potions.length;
+      updateDeliveryOptions();
       $('deliveryPanel').hidden = false;
       $('deliveryPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (error) { showToast(error.message || '포션을 불러오지 못했어요.'); }
+  }
+
+  function updateDeliveryOptions() {
+    const potion = deliveryPotions.find(item => item.id === $('deliveryPotion').value);
+    for (const [field, available] of [['photo', !!(potion?.photo_path || potion?.photo_blob)], ['story', !!potion?.story]]) {
+      const input = document.querySelector(`input[name="shareField"][value="${field}"]`);
+      input.disabled = !available;
+      if (!available) input.checked = false;
+    }
   }
 
   async function open() {
@@ -160,6 +173,7 @@ export function createMailbox({ getUser, getProfile, showScreen, showToast }) {
   }
 
   function bind() {
+    $('deliveryPotion').addEventListener('change', updateDeliveryOptions);
     $('copyMailboxCode').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText($('myMailboxCode').textContent); showToast('우편함 코드를 복사했어요.'); }
       catch { showToast('코드를 길게 눌러 복사해 주세요.'); }
@@ -181,7 +195,7 @@ export function createMailbox({ getUser, getProfile, showScreen, showToast }) {
       if (!activeOrder) return;
       const share = Object.fromEntries([...document.querySelectorAll('input[name="shareField"]:checked')].map(input => [input.value, true]));
       if (!Object.keys(share).length) { showToast('보여줄 내용을 하나 이상 골라주세요.'); return; }
-      const labels = { title: '이름', effect: '효과', photo: '사진', story: '일기 이야기', date: '날짜·시간', emotion: '기분', ingredients: '재료' };
+      const labels = { title: '이름', effect: '효과', photo: '첫 사진', story: '첫 장의 이야기', date: '날짜·시간', emotion: '기분', ingredients: '재료' };
       if (!window.confirm(`${activeOrder.sender_name}님에게 ${Object.keys(share).map(key => labels[key]).join(', ')}을(를) 보내시겠어요?`)) return;
       const button = $('sendDeliveryButton');
       button.disabled = true;
