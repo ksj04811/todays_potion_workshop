@@ -37,6 +37,9 @@ try {
   const registrationBox = await page.locator('.registration-content').boundingBox();
   assert.ok(registrationBox.x >= 0 && registrationBox.x + registrationBox.width <= 390);
   await page.screenshot({ path: 'tests/artifacts/registration.png', fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: 'tests/artifacts/registration-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
   for (const deferred of ['desk.webp', 'workshop.webp', 'counter.webp', 'cabinet.webp', 'book-left.webp', 'book-right.webp']) {
     assert.equal(loadedArt.has(deferred), false, `${deferred} loaded before its screen`);
   }
@@ -44,18 +47,15 @@ try {
   await page.locator('input[name="workshopTheme"][value="summer"]').check();
   await page.locator('#enterWorkshopButton').click();
   await page.locator('#homeScreen').waitFor({ state: 'visible' });
+  await page.locator('#homeScreen.figma-home-mounted').waitFor({ state: 'visible' });
   assert.match(await page.locator('#workshopWelcome').textContent(), /달빛 공방/);
   assert.doesNotMatch(await page.locator('#homeScreen').textContent(), /체험 모드|서버 설정|이 브라우저에만/);
   assert.equal(await page.locator('#homeScreen').getAttribute('data-theme'), 'summer');
-  const counter = await page.locator('.home-counter').boundingBox();
+  const counter = await page.locator('.figma-home-counter').boundingBox();
   assert.ok(Math.abs(counter.width / counter.height - 3840 / 808) < 0.01, 'counter artwork keeps its proportions');
   const cabinetLink = await page.locator('#viewCabinetButton').boundingBox();
   const journalLink = await page.locator('#startButton').boundingBox();
-  const mailboxLink = await page.locator('#mailboxButton').boundingBox();
-  assert.ok(cabinetLink.x < journalLink.x && mailboxLink.x > journalLink.x);
-  assert.ok(journalLink.y > cabinetLink.y && journalLink.y > mailboxLink.y);
-  assert.ok(journalLink.y >= counter.y && journalLink.y + journalLink.height <= counter.y + counter.height, 'journal button sits on the counter');
-  assert.equal(await page.locator('#mailboxButton').isEnabled(), true);
+  assert.ok(cabinetLink.x < journalLink.x && journalLink.y > cabinetLink.y);
   await page.setViewportSize({ width: 320, height: 700 });
   const narrowJournal = await page.locator('#startButton').boundingBox();
   assert.ok(narrowJournal.x >= 0 && narrowJournal.x + narrowJournal.width <= 320);
@@ -67,17 +67,6 @@ try {
   await page.locator('#viewCabinetButton').click();
   await page.locator('#cabinetScreen').waitFor({ state: 'visible' });
   await page.locator('#cabinetHomeButton').click();
-  await page.locator('#homeScreen').waitFor({ state: 'visible' });
-  await page.locator('#mailboxButton').click();
-  await page.locator('#mailboxScreen').waitFor({ state: 'visible' });
-  assert.match(await page.locator('#mailboxNotice').textContent(), /현재 주문/);
-  assert.doesNotMatch(await page.locator('#mailboxNotice').textContent(), /체험 모드|Supabase|서버 설정/);
-  assert.match(await page.locator('#incomingOrders').textContent(), /샘플/);
-  for (const asset of ['note-square.webp', 'note-tall.webp']) {
-    assert.equal((await page.request.get(`${url}/candlelit/${asset}`)).ok(), true, `${asset} is available`);
-  }
-  await page.screenshot({ path: 'tests/artifacts/mailbox.png', fullPage: true });
-  await page.locator('#mailboxHomeButton').click();
   await page.locator('#homeScreen').waitFor({ state: 'visible' });
   for (const selector of ['#viewCabinetButton img', '#startButton img']) {
     assert.equal(await page.locator(selector).evaluate(img => img.complete && img.naturalWidth > 0), true, `${selector} image loaded`);
@@ -147,7 +136,7 @@ try {
   await page.locator('#entryUrl').fill('https://example.com/video');
   await page.locator('#bookNext').click();
   await page.locator('#recordStory').fill('지나가는 풍경 영상.');
-  assert.equal(loadedArt.has('owl-feather.webp'), false, 'ingredient artwork waits for its screen');
+  assert.equal(loadedArt.has('owl-feather.webp'), true, 'journal entry uses the owl feather artwork on the workshop screen');
   await page.screenshot({ path: 'tests/artifacts/journal-items.png', fullPage: true });
   await page.locator('#finishJournalButton').click();
   assert.deepEqual(await page.locator('#ingredientGrid .ingredient-card').evaluateAll(cards => cards.map(card => card.dataset.ingredient)),
@@ -188,18 +177,18 @@ try {
   assert.equal(await page.locator('#finishButton').isEnabled(), true);
   await page.locator('#finishButton').click();
   await page.screenshot({ path: 'tests/artifacts/result.png', fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const desktopBottle = await page.locator('#resultBottle').boundingBox();
+  const desktopResultPaper = await page.locator('.result-paper').boundingBox();
+  assert.ok(desktopBottle.x + desktopBottle.width < desktopResultPaper.x, 'result bottle and paper sit side by side on desktop');
+  await page.screenshot({ path: 'tests/artifacts/result-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#potionTitle').fill('달빛의 숨결');
   await page.locator('#potionEffect').fill('잠시 쉬어 갈 용기를 건네요.');
   await page.locator('#savePotion').click();
   await page.locator('.cabinet-item').first().waitFor();
   await page.screenshot({ path: 'tests/artifacts/cabinet.png', fullPage: true });
   await page.locator('#cabinetHomeButton').click();
-  await page.locator('#mailboxButton').click();
-  await page.getByRole('button', { name: '포션 보내기' }).click();
-  await page.locator('#deliveryPanel').waitFor({ state: 'visible' });
-  assert.match(await page.locator('#deliveryPotion').textContent(), /달빛의 숨결/);
-  assert.equal(await page.locator('#sendDeliveryButton').isDisabled(), true);
-  await page.locator('#mailboxHomeButton').click();
   await page.locator('#viewCabinetButton').click();
   await page.locator('.cabinet-item').first().waitFor();
   await page.locator('.cabinet-item').first().click();
@@ -207,6 +196,12 @@ try {
   assert.match(await page.locator('#detailEntries').textContent(), /밤하늘/);
   assert.match(await page.locator('#detailEntries').textContent(), /올빼미 깃털/);
   assert.equal(await page.locator('#detailEntries audio').count(), 1);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const desktopCabinet = await page.locator('.cabinet-art').boundingBox();
+  const desktopDetail = await page.locator('#potionDetail').boundingBox();
+  assert.ok(desktopCabinet.x + desktopCabinet.width < desktopDetail.x, 'cabinet and record detail sit side by side on desktop');
+  await page.screenshot({ path: 'tests/artifacts/cabinet-detail-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await page.locator('#homeScreen').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#registrationScreen').isVisible(), false);
@@ -241,7 +236,7 @@ try {
   assert.match(await page.locator('#detailEntries').textContent(), /사진 없는 글 한 편/);
   await page.locator('#deletePotion').click();
   await page.locator('#cabinetEmpty').waitFor({ state: 'visible' });
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('#homeNav').click();
   await page.locator('#homeScreen').waitFor({ state: 'visible' });
   await page.locator('#toast').waitFor({ state: 'hidden' });
@@ -251,9 +246,10 @@ try {
   const rightPage = await page.locator('#bookPageTwo').boundingBox();
   assert.ok(leftPage && rightPage && leftPage.x < rightPage.x);
   assert.ok(Math.abs(leftPage.width / leftPage.height - 650 / 813) < 0.005, 'book artwork keeps its proportions on desktop');
+  assert.ok(Math.abs(leftPage.width * 2 - 946) < 1, 'journal book matches the mockup width');
   await page.screenshot({ path: 'tests/artifacts/journal-desktop.png', fullPage: true });
   assert.deepEqual(errors, []);
-  console.log('Mobile browser flow passed: media entries → automatic ingredients → brew → save → reread → text-only record');
+  console.log('Browser flow passed: media entries → automatic ingredients → brew → save → reread → text-only record');
 } finally {
   await browser?.close();
   vite.kill();

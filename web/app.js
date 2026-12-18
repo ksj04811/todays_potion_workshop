@@ -2,21 +2,26 @@ import { analyzePhoto } from './colors.js';
 import { ingredients, describeIngredients, makeDefaultCopy } from './data.js';
 import { generatePotionCopy } from './ai.js';
 import { storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, photoUrlFor, itemUrlFor, removePotion, removeAccount } from './store.js';
-import { createMailbox } from './mailbox.js';
+import { createPotionCabinet } from './potion-cabinet.js';
 import { mediaKinds, ingredientFor, ingredientCounts, usableUrl } from './media.js';
 
 const $ = id => document.getElementById(id);
-const screenNames = ['registration', 'home', 'journal', 'ingredients', 'process', 'brew', 'result', 'cabinet', 'mailbox'];
+const screenNames = ['registration', 'home', 'journal', 'ingredients', 'process', 'brew', 'result', 'cabinet'];
 const state = {
   user: null, profile: null, screen: 'registration', photoBlob: null, photoUrl: null, photoName: '', photoPalette: [], palette: [], photoReadId: 0,
   entries: [], entryIndex: 0, currentAudioBlob: null, currentAudioName: '', counts: { berry: 0, leaf: 0, flower: 0, feather: 0 }, order: [], processIndex: 0, processProgress: 0,
   stirAngle: null, stirDistance: 0, brewDone: false, draftId: null, dirty: false, aiSource: 'fallback',
-  potions: [], cabinetPage: 0, selectedPotion: null, detailUrls: [], soundOn: localStorage.getItem('potion-sound') !== 'off',
+  potions: [], cabinetFocusDate: null, selectedPotion: null, detailUrls: [], soundOn: localStorage.getItem('potion-sound') !== 'off',
 };
 let toastTimer;
 let audioContext;
 let flowerTimer;
-const mailbox = createMailbox({ getUser: () => state.user, getProfile: () => state.profile, showScreen, showToast });
+let potionCabinet;
+
+function getPotionCabinet() {
+  potionCabinet ||= createPotionCabinet($('potionCabinet'), { onOpenPotion: openDetail });
+  return potionCabinet;
+}
 
 function showToast(message) {
   const toast = $('toast');
@@ -41,16 +46,20 @@ function loadArt(section) {
   }
   if (section.classList.contains('desk-screen')) section.style.backgroundImage = "url('/candlelit/desk.webp')";
   if (section.id === 'brewScreen') section.style.backgroundImage = "url('/candlelit/workshop.webp')";
+  if (section.id === 'cabinetScreen') section.style.backgroundImage = "url('/candlelit/shop.webp')";
 }
 
 function showScreen(name) {
-  if (state.screen === 'mailbox' && name !== 'mailbox') mailbox.releasePhotos();
   for (const item of screenNames) {
     const section = $(`${item}Screen`);
     section.hidden = item !== name;
     if (item === name) loadArt(section);
   }
   state.screen = name;
+  if (name === 'home') {
+    import('./figma-home.jsx').then(({ mountFigmaHome }) => mountFigmaHome($('homeScreen')))
+      .catch(error => console.error('공방 화면 효과를 불러오지 못했습니다.', error));
+  }
   $('homeNav').hidden = name === 'home' || name === 'registration';
   window.scrollTo({ top: 0, behavior: 'instant' });
   const heading = $(`${name}Heading`) || $('homeTitle');
@@ -116,11 +125,12 @@ function clearPrivateView() {
   state.dirty = false;
   resetDraft();
   state.potions = [];
+  state.cabinetFocusDate = null;
   state.selectedPotion = null;
-  $('cabinetGrid').replaceChildren();
+  $('potionCabinet').replaceChildren();
+  potionCabinet = null;
   $('potionDetail').hidden = true;
   releaseDetailPhoto();
-  mailbox.clear();
 }
 
 function newPotion() {
@@ -455,15 +465,12 @@ async function saveCurrentPotion() {
   try {
     await savePotion(row, state.user);
     state.dirty = false;
+    state.cabinetFocusDate = row.record_date;
     showToast('포션을 물약장에 보관했어요.');
     await openCabinet();
   } catch (error) {
     $('saveError').textContent = error.message || '저장에 실패했어요. 다시 시도해 주세요.';
   } finally { $('savePotion').disabled = false; }
-}
-
-function bottleMarkup() {
-  return '<span class="bottle"><img src="/candlelit/potion-hero.webp" alt=""><span class="bottle-tint"></span><span class="bottle-sparkles"></span></span>';
 }
 
 function releaseDetailPhoto() {
@@ -474,27 +481,6 @@ function releaseDetailPhoto() {
   $('detailEntries').replaceChildren();
 }
 
-function renderCabinet() {
-  const grid = $('cabinetGrid');
-  grid.replaceChildren();
-  const pages = Math.max(1, Math.ceil(state.potions.length / 12));
-  state.cabinetPage = Math.max(0, Math.min(state.cabinetPage, pages - 1));
-  const visible = state.potions.slice(state.cabinetPage * 12, state.cabinetPage * 12 + 12);
-  for (const record of visible) {
-    const button = document.createElement('button');
-    button.type = 'button'; button.className = 'cabinet-item';
-    button.setAttribute('aria-label', `${record.title}, ${record.record_date} 기록 보기`);
-    button.innerHTML = bottleMarkup();
-    setPotionColors(button.querySelector('.bottle'), record.palette || []);
-    button.addEventListener('click', () => openDetail(record));
-    grid.append(button);
-  }
-  $('cabinetEmpty').hidden = state.potions.length > 0;
-  $('cabinetPrev').hidden = state.cabinetPage === 0;
-  $('cabinetNext').hidden = state.cabinetPage >= pages - 1;
-  $('cabinetPageLabel').textContent = state.potions.length ? `${state.cabinetPage + 1} / ${pages}` : '';
-}
-
 async function openCabinet() {
   if (storeMode === 'cloud' && !state.user) { openAccount(); return; }
   if (!state.profile) { showScreen('registration'); return; }
@@ -503,7 +489,11 @@ async function openCabinet() {
   $('potionDetail').hidden = true;
   releaseDetailPhoto();
   showScreen('cabinet');
-  try { state.potions = await listPotions(state.user); renderCabinet(); }
+  try {
+    state.potions = await listPotions(state.user);
+    getPotionCabinet().setPotions(state.potions, { focusDate: state.cabinetFocusDate });
+    state.cabinetFocusDate = null;
+  }
   catch { showToast('물약장을 불러오지 못했어요. 다시 시도해 주세요.'); }
 }
 
@@ -559,7 +549,7 @@ async function openDetail(record) {
       }
     }
     $('potionDetail').dataset.ready = 'true';
-    $('potionDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.matchMedia('(max-width: 700px)').matches) $('potionDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
   try {
@@ -568,7 +558,7 @@ async function openDetail(record) {
     if (url) { state.detailUrls.push(url); $('detailPhoto').src = url; $('detailPhoto').hidden = false; }
   } catch (error) { showToast(error.message); }
   $('potionDetail').dataset.ready = 'true';
-  $('potionDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (window.matchMedia('(max-width: 700px)').matches) $('potionDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function refreshAccount() {
@@ -580,6 +570,10 @@ async function refreshAccount() {
   $('registrationError').textContent = storeMode === 'unconfigured' ? '서비스를 준비 중입니다.' : '';
   $('registrationGoogleButton').hidden = storeMode !== 'cloud' || !!state.user;
   $('registrationForm').hidden = storeMode === 'unconfigured' || (storeMode === 'cloud' && !state.user);
+  $('registrationScreen').dataset.stage = storeMode === 'cloud' && !state.user ? 'signin' : 'setup';
+  $('registrationScreen').querySelector('.home-copy').innerHTML = storeMode === 'cloud' && !state.user
+    ? 'Google 계정으로 공방 문을 열고<br>오늘의 기록을 포션으로 남겨보세요.'
+    : '공방에서 부를 이름을 적고<br>나만의 포션 이야기를 시작하세요.';
   if (state.user && !state.profile && !$('workshopName').value) {
     $('workshopName').value = (state.user.user_metadata?.full_name || '').slice(0, 24);
   }
@@ -593,6 +587,7 @@ async function refreshAccount() {
   $('accountButton').textContent = storeMode !== 'cloud' ? '설정' : state.user ? '내 계정' : '계정';
   $('accountHeading').textContent = storeMode === 'cloud' ? '공방 계정' : '공방 설정';
   $('startButton').disabled = storeMode === 'unconfigured';
+  $('cauldronJournalButton').disabled = storeMode === 'unconfigured';
   if (!state.profile && state.screen !== 'registration') showScreen('registration');
   else if (state.profile && state.screen === 'registration') showScreen('home');
 }
@@ -603,10 +598,8 @@ function bindEvents() {
   $('homeNav').addEventListener('click', () => { if (leavingDraft()) showScreen(state.profile ? 'home' : 'registration'); });
   $('viewCabinetButton').addEventListener('click', openCabinet);
   $('cabinetHomeButton').addEventListener('click', () => showScreen('home'));
-  $('mailboxButton').addEventListener('click', () => mailbox.open());
-  $('mailboxHomeButton').addEventListener('click', () => showScreen('home'));
-  mailbox.bind();
   $('startButton').addEventListener('click', newPotion);
+  $('cauldronJournalButton').addEventListener('click', newPotion);
   $('newPotionButton').addEventListener('click', newPotion);
   $('accountButton').addEventListener('click', openAccount);
   $('registrationGoogleButton').addEventListener('click', async () => { try { await signIn(); } catch (error) { $('registrationError').textContent = error.message; } });
@@ -744,12 +737,10 @@ function bindEvents() {
   $('stirButton').addEventListener('click', completeStir);
   $('finishButton').addEventListener('click', prepareResult);
   $('savePotion').addEventListener('click', saveCurrentPotion);
-  $('cabinetPrev').addEventListener('click', () => { state.cabinetPage--; renderCabinet(); });
-  $('cabinetNext').addEventListener('click', () => { state.cabinetPage++; renderCabinet(); });
   $('closeDetail').addEventListener('click', () => { state.selectedPotion = null; $('potionDetail').hidden = true; releaseDetailPhoto(); });
   $('deletePotion').addEventListener('click', async () => {
     if (!state.selectedPotion || !window.confirm('이 포션과 첨부 파일을 삭제할까요?')) return;
-    try { await removePotion(state.selectedPotion); state.selectedPotion = null; $('potionDetail').hidden = true; releaseDetailPhoto(); state.potions = await listPotions(state.user); renderCabinet(); showToast('포션을 삭제했습니다.'); }
+    try { await removePotion(state.selectedPotion); state.selectedPotion = null; $('potionDetail').hidden = true; releaseDetailPhoto(); state.potions = await listPotions(state.user); getPotionCabinet().setPotions(state.potions); showToast('포션을 삭제했습니다.'); }
     catch (error) { showToast(error.message || '삭제하지 못했어요.'); }
   });
   window.addEventListener('beforeunload', event => { if (state.dirty) { event.preventDefault(); event.returnValue = ''; } });
@@ -761,3 +752,22 @@ function bindEvents() {
 
 bindEvents();
 refreshAccount();
+
+const cursorLight = $('cursorLight');
+if (window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+  let cursorFrame = 0;
+  let cursorX = 0;
+  let cursorY = 0;
+  document.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    cursorX = event.clientX;
+    cursorY = event.clientY;
+    cursorLight.hidden = false;
+    if (cursorFrame) return;
+    cursorFrame = requestAnimationFrame(() => {
+      cursorLight.style.transform = `translate3d(${cursorX - 101}px, ${cursorY - 101}px, 0)`;
+      cursorFrame = 0;
+    });
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { cursorLight.hidden = true; });
+}

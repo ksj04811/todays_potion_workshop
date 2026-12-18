@@ -8,8 +8,10 @@
   <title>오늘의 포션공방</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/onboarding.css">
-  <link rel="stylesheet" href="/mailbox.css">
   <link rel="stylesheet" href="/journal.css">
+  <link rel="stylesheet" href="/mockup.css">
+  <link rel="stylesheet" href="/potion-cabinet.css">
+  <link rel="stylesheet" href="/candlelit/slices.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -22,26 +24,27 @@
       <section id="registrationScreen" class="screen home-screen registration-screen" aria-labelledby="registrationHeading">
         <img class="home-art" src="/candlelit/front.webp" alt="촛불빛이 비치는 밤의 작은 마법 가게">
         <div class="home-shade"></div>
+        <div class="registration-snow" aria-hidden="true"><img src="/candlelit/snow-far.svg" alt=""><img src="/candlelit/snow-mid.svg" alt=""><img src="/candlelit/snow-near.svg" alt=""></div>
         <div class="home-content registration-content">
           <p class="eyebrow">CANDLELIT JOURNAL</p>
-          <h1 id="registrationHeading">오늘의<br>포션공방</h1>
+          <h1 id="registrationHeading">오늘의 포션공방</h1>
           <p class="home-copy">공방에 이름을 적고<br>오늘의 분위기를 골라주세요.</p>
-          <button id="registrationGoogleButton" class="sprite-button primary-button" type="button" hidden>Google로 시작하기</button>
+          <button id="registrationGoogleButton" class="google-signin-button" type="button" aria-label="Google로 시작하기" hidden><img src="/candlelit/google-signin.webp" alt=""></button>
           <form id="registrationForm" class="registration-form" hidden>
-            <label class="registration-name">공방에서 부를 이름
-              <input id="workshopName" type="text" maxlength="24" autocomplete="nickname" required placeholder="이름을 적어주세요">
+            <label class="registration-name"><span>마법사님이 채워나갈 공방의 이름은 무엇인가요?</span>
+              <input id="workshopName" type="text" maxlength="24" autocomplete="nickname" required placeholder="달밤의 포션공방">
             </label>
             <fieldset class="theme-picker">
               <legend>공방의 분위기</legend>
               <div class="theme-grid">
-                <label><input type="radio" name="workshopTheme" value="summer" required><span class="theme-card summer-theme">여름 새벽 밤하늘</span></label>
+                <label><input type="radio" name="workshopTheme" value="summer" required checked><span class="theme-card summer-theme">여름 새벽 밤하늘</span></label>
                 <label><input type="radio" name="workshopTheme" value="spring"><span class="theme-card spring-theme">봄 오후 꽃밭</span></label>
                 <label><input type="radio" name="workshopTheme" value="autumn"><span class="theme-card autumn-theme">가을 아침 창가</span></label>
                 <label><input type="radio" name="workshopTheme" value="winter"><span class="theme-card winter-theme">겨울 벽난로</span></label>
               </div>
             </fieldset>
             <p id="registrationError" class="registration-error" role="alert"></p>
-            <button id="enterWorkshopButton" class="sprite-button primary-button" type="submit">공방에 들어가기</button>
+            <button id="enterWorkshopButton" class="sprite-button primary-button" type="submit">공방 문 열기</button>
           </form>
         </div>
       </section>
@@ -50,6 +53,7 @@
         <img class="home-art" data-src="/candlelit/workshop.webp" alt="촛불과 재료가 놓인 포션공방 내부">
         <div class="home-shade"></div>
         <img class="home-cauldron" data-src="/candlelit/cauldron.webp" alt="" aria-hidden="true">
+        <button id="cauldronJournalButton" class="cauldron-journal-button" type="button" aria-label="가마솥에서 새 일기 쓰기"></button>
         <img class="home-counter" data-src="/candlelit/counter.webp" alt="" aria-hidden="true">
         <div class="home-content">
           <p class="eyebrow">YOUR WORKSHOP</p>
@@ -58,16 +62,12 @@
         </div>
         <nav class="workshop-nav" aria-label="포션공방 메뉴">
           <button id="viewCabinetButton" class="workshop-side-link cabinet-entry" type="button">
-            <span class="workshop-nav-disc"><img class="cabinet-nav-art" data-src="/candlelit/potion-hero.webp" alt=""></span>
+            <span class="workshop-nav-disc"><img class="cabinet-nav-art" data-src="/candlelit/pot-strength.webp" alt=""></span>
             <span>물약장</span>
           </button>
           <div class="journal-entry">
-            <button id="startButton" class="sprite-button primary-button workshop-journal-link" type="button"><img data-src="/candlelit/ic-recipes.webp" data-fallback-src="/candlelit/book-left.webp" alt="">일기 쓰기</button>
+            <button id="startButton" class="workshop-side-link workshop-journal-link" type="button"><span class="workshop-nav-disc"><img data-src="/candlelit/owl-feather.webp" alt=""></span><span>일기 쓰기</span></button>
           </div>
-          <button id="mailboxButton" class="workshop-side-link mailbox-entry" type="button">
-            <span class="workshop-nav-disc"><img data-src="/candlelit/envelope.webp" alt=""></span>
-            <span>우편함</span>
-          </button>
         </nav>
       </section>
 
@@ -166,7 +166,7 @@
           <h2 id="resultHeading">오늘의 포션 완성</h2>
           <p>이름과 효과를 확인한 뒤 물약장에 보관하세요.</p>
         </div>
-        <div id="resultBottle" class="bottle bottle-large" aria-label="완성된 포션 병"><img data-src="/candlelit/potion-hero.webp" alt="Candlelit 스타일의 포션 병"><span class="bottle-tint"></span><span class="bottle-sparkles"></span></div>
+        <div id="resultBottle" class="bottle bottle-large" aria-label="완성된 포션 병"><img class="bottle-base" data-src="/candlelit/potion-hero.webp" alt="Candlelit 스타일의 포션 병"><img class="bottle-neutral" data-src="/candlelit/potion-hero-neutral-glass.svg" alt="" aria-hidden="true"><span class="bottle-tint" aria-hidden="true"></span><img class="bottle-highlight" data-src="/candlelit/potion-hero-highlight.svg" alt="" aria-hidden="true"></div>
         <div class="result-paper">
           <label class="field-label">포션 이름<input id="potionTitle" maxlength="40"></label>
           <label class="field-label">포션 효과<textarea id="potionEffect" rows="3" maxlength="160"></textarea></label>
@@ -181,13 +181,12 @@
         <div class="scene-intro dark-intro">
           <p class="eyebrow">YOUR COLLECTION</p>
           <h2 id="cabinetHeading">나의 물약장</h2>
-          <p>병을 골라 지난날의 노트를 다시 펼쳐보세요.</p>
+          <p>날짜를 골라 지난날의 포션과 기록을 다시 펼쳐보세요.</p>
         </div>
-        <div class="cabinet-art"><img data-src="/candlelit/cabinet.webp" alt="빈 나무 물약장"><div id="cabinetGrid" class="cabinet-grid"></div></div>
-        <div class="cabinet-pager"><button id="cabinetPrev" class="text-link" type="button" hidden>← 최근 포션</button><span id="cabinetPageLabel"></span><button id="cabinetNext" class="text-link" type="button" hidden>지난 포션 →</button></div>
-        <p id="cabinetEmpty" class="scene-note dark-note" hidden>아직 보관한 포션이 없어요.</p>
+        <div id="potionCabinet" class="potion-cabinet"></div>
         <div id="potionDetail" class="detail-paper" hidden>
           <button id="closeDetail" class="detail-close" type="button" aria-label="기록 닫기">×</button>
+          <div class="detail-scroll">
           <h3 id="detailTitle"></h3>
           <p id="detailDate" class="detail-date"></p>
           <img id="detailPhoto" class="detail-photo" alt="그날의 사진" hidden>
@@ -196,21 +195,11 @@
           <p id="detailIngredients" class="detail-ingredients"></p>
           <button id="deletePotion" class="text-link danger-link" type="button">이 포션과 첨부 파일 삭제</button>
           <div id="detailEntries" class="detail-entries"></div>
+          </div>
         </div>
         <div class="screen-actions"><button id="cabinetHomeButton" class="sprite-button secondary-button" type="button">공방으로 돌아가기</button><button id="newPotionButton" class="sprite-button" type="button">새 포션 만들기</button></div>
       </section>
 
-      <section id="mailboxScreen" class="screen scene-screen mailbox-screen" aria-labelledby="mailboxHeading" hidden>
-        <div class="scene-intro dark-intro"><p class="eyebrow">LETTERS & POTIONS</p><h2 id="mailboxHeading">우편함</h2><p>서로의 공방에 주문을 남기고 완성된 포션을 전해요.</p></div>
-        <p id="mailboxNotice" class="mailbox-notice" role="status"></p>
-        <div class="mailbox-layout">
-          <section class="mailbox-paper" aria-labelledby="mailboxCodeHeading"><h3 id="mailboxCodeHeading">내 우편함</h3><p>이 코드를 상대방에게 알려주면 주문을 받을 수 있어요.</p><div class="mailbox-code-row"><strong id="myMailboxCode">············</strong><button id="copyMailboxCode" type="button">코드 복사</button></div></section>
-          <section class="mailbox-paper" aria-labelledby="orderHeading"><h3 id="orderHeading">주문 보내기</h3><form id="orderForm"><label>받는 사람의 우편함 코드<input id="recipientCode" maxlength="12" autocomplete="off" required placeholder="12자리 코드"></label><label>부탁할 이야기<textarea id="orderRequest" maxlength="500" rows="4" required placeholder="어떤 포션을 받고 싶나요?"></textarea></label><button id="sendOrderButton" class="sprite-button" type="submit">주문 보내기</button></form></section>
-        </div>
-        <div class="mailbox-columns"><section aria-labelledby="incomingHeading"><h3 id="incomingHeading">받은 주문</h3><div id="incomingOrders" class="letter-list"></div></section><section aria-labelledby="outgoingHeading"><h3 id="outgoingHeading">보낸 주문</h3><div id="outgoingOrders" class="letter-list"></div></section></div>
-        <section id="deliveryPanel" class="mailbox-paper delivery-panel" aria-labelledby="deliveryHeading" hidden><h3 id="deliveryHeading">포션 보내기</h3><p id="deliveryOrderText"></p><form id="deliveryForm"><label>보관한 포션<select id="deliveryPotion" required></select></label><fieldset><legend>상대에게 보여줄 내용</legend><label><input type="checkbox" name="shareField" value="title" checked> 이름</label><label><input type="checkbox" name="shareField" value="effect" checked> 효과</label><label><input type="checkbox" name="shareField" value="photo"> 첫 사진</label><label><input type="checkbox" name="shareField" value="story"> 첫 장의 이야기</label><label><input type="checkbox" name="shareField" value="date"> 날짜·시간</label><label><input type="checkbox" name="shareField" value="emotion"> 기분</label><label><input type="checkbox" name="shareField" value="ingredients"> 재료</label></fieldset><label>함께 전할 말<textarea id="deliveryMessage" maxlength="500" rows="3" placeholder="선택 사항"></textarea></label><p>체크한 내용만 상대에게 전달됩니다. 전송 후에는 되돌릴 수 없어요.</p><button id="sendDeliveryButton" class="sprite-button" type="submit">선택한 내용 전송</button><button id="cancelDeliveryButton" class="text-link" type="button">취소</button></form></section>
-        <div class="screen-actions"><button id="mailboxHomeButton" class="sprite-button secondary-button" type="button">공방으로 돌아가기</button></div>
-      </section>
     </main>
 
   </div>
@@ -226,6 +215,7 @@
     <a class="text-link" href="/privacy.html">데이터 안내</a>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <img id="cursorLight" class="cursor-light" src="/candlelit/cursor-light.svg" alt="" aria-hidden="true" hidden>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

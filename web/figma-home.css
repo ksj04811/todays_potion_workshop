@@ -1,0 +1,32 @@
+/* Figma 34:48: 1440 × 900 workshop scene. Percentages keep its layers aligned as the viewport changes. */
+.figma-home-host{position:absolute;inset:0;z-index:0;overflow:hidden}
+.figma-home-canvas{display:block;width:100%;height:100%}
+.figma-home-scene{position:relative;width:100%;height:100%;overflow:hidden;background:#24232c}
+.figma-home-workshop,.figma-home-shade{position:absolute;inset:0;width:100%;height:100%}
+.figma-home-workshop{object-fit:cover;object-position:center}
+.figma-home-shade{background:linear-gradient(180deg,#17131bbd 0%,#17131b54 50%,#17131b9c 100%)}
+.figma-home-interior,.figma-home-cauldron{position:absolute;left:50%;top:44.683%;width:19.66%;height:auto;transform:translateX(-50%);pointer-events:none}
+.figma-home-interior{aspect-ratio:4/1;object-fit:contain}
+.figma-home-counter{position:absolute;left:50%;bottom:-8.89%;width:100%;height:auto;transform:translateX(-50%);pointer-events:none}
+.figma-home-mounted .home-content{top:4%}
+.figma-home-mounted .home-content h1{letter-spacing:-.04em}
+.figma-home-mounted .cabinet-entry{left:5.833%}
+.figma-home-mounted .journal-entry{bottom:3.55%}
+.figma-home-mounted .workshop-journal-link{position:relative;top:auto;display:flex;align-items:center;flex-direction:column;gap:3px;width:116px;min-width:116px;height:140px;min-height:140px;padding:6px 0 0;font-size:20px;line-height:1.4;text-shadow:0 0 2px #29170ef2,0 1px 3px #29170edb;transform:none;overflow:visible}
+.figma-home-mounted .workshop-journal-link .workshop-nav-disc{flex:none}
+.figma-home-mounted .workshop-journal-link .workshop-nav-disc img{width:63px;height:63px}
+.figma-home-mounted .workshop-journal-link>span:last-child{position:relative;z-index:2;white-space:nowrap}
+.figma-home-mounted .workshop-journal-link .figma-home-decoration{position:absolute;display:block;width:var(--size);height:var(--size);max-width:none;pointer-events:none;object-fit:contain}
+.figma-fog{left:9.31px;top:5.31px;--size:97.382px}
+.figma-amber{left:7.62px;top:3.62px;--size:100.765px}
+.figma-ripple-outer{left:11px;top:7px;--size:94px}
+.figma-ripple-inner{left:10.52px;top:6.76px;--size:94px}
+.figma-spark-09{left:10.17px;top:98.07px;--size:1.53px}
+.figma-spark-08{left:-3.1px;top:77.28px;--size:1.35px}
+.figma-spark-07{left:112.96px;top:85.98px;--size:2.07px}
+.figma-spark-06{left:121.71px;top:61.87px;--size:1.44px}
+.figma-spark-05{left:119.98px;top:36.89px;--size:1.98px}
+.figma-spark-04{left:110.57px;top:16.38px;--size:1.62px}
+.figma-spark-03{left:1.98px;top:18.53px;--size:1.89px}
+.figma-spark-02{left:-3.59px;top:30.14px;--size:1.62px}
+.figma-spark-01{left:-6.31px;top:50.43px;--size:1.98px}
