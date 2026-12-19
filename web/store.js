@@ -107,12 +107,12 @@ export async function savePotion(record, user) {
       if (blob) {
         const photo = item.kind === 'photo';
         const bucket = photo ? 'potion-photos' : 'potion-media';
-        const extension = photo ? 'jpg' : (item.name?.split('.').pop() || 'audio').replace(/[^a-z0-9]/gi, '').slice(0, 8);
+        const extension = (photo && blob.type === 'image/jpeg' ? 'jpg' : item.name?.split('.').pop() || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 12) || 'bin';
         const path = `${user.id}/${record.id}-${item.id}-${crypto.randomUUID()}.${extension}`;
         const { error } = await supabase.storage.from(bucket).upload(path, blob, {
-          contentType: photo ? 'image/jpeg' : item.mime, upsert: false, cacheControl: '3600',
+          contentType: blob.type || 'application/octet-stream', upsert: false, cacheControl: '3600',
         });
-        if (error) throw new Error(`${photo ? '사진' : '소리 파일'} 저장에 실패했어요. 다시 시도해 주세요.`);
+        if (error) throw new Error('첨부 파일 저장에 실패했어요. 다시 시도해 주세요.');
         uploaded.push({ bucket, path });
         saved[photo ? 'photo_path' : 'media_path'] = path;
         if (photo && !photoPath) photoPath = path;
@@ -140,6 +140,23 @@ export async function listPotions(user) {
   const { data, error } = await supabase.from('potions').select('*').order('created_at', { ascending: false });
   if (error) throw error;
   return data;
+}
+
+export async function setPotionFavorite(record, isFavorite, user) {
+  if (storeMode === 'demo') {
+    const saved = { ...record, is_favorite: isFavorite };
+    await demoRequest('put', saved);
+    return saved;
+  }
+  if (!user || !supabase) throw new Error('로그인 후 즐겨찾기를 바꿀 수 있습니다.');
+  const { data, error } = await supabase.from('potions')
+    .update({ is_favorite: isFavorite })
+    .eq('id', record.id)
+    .eq('owner_id', user.id)
+    .select('is_favorite')
+    .single();
+  if (error) throw new Error('즐겨찾기를 저장하지 못했어요. 다시 시도해 주세요.');
+  return { ...record, is_favorite: data.is_favorite };
 }
 
 export async function photoUrlFor(record) {

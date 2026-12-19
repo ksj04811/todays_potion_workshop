@@ -3,9 +3,14 @@
 /assets/Candlelit-Grimoire-Apothecary-UI-Kit/
 /assets/Candlelit-Grimoire-Apothecary-UI-Kit-Godot.zip
 /assets/Candlelit-Grimoire-Apothecary-UI-Kit.unitypackage
-/assets/candlelit-source/
+/assets/assets/
+/assets/candlelit-source/*
+!/assets/candlelit-source/figma-brew/
+/assets/candlelit-source/figma-brew/*
+!/assets/candlelit-source/figma-brew/cauldron-liquid.svg
 /web/public/candlelit/
 /web/public/figma-home/
+/web/public/figma-brew/
 /dist/
 /tests/artifacts/
 /node_modules/

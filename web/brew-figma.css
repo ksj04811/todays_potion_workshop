@@ -1,0 +1,36 @@
+/* Figma 35:123: the cauldron screen at 1440 × 900. */
+#brewScreen{min-height:100svh;padding:76px 16px 64px;background:#302620}
+#brewScreen.brew-figma-mounted::before{display:none}
+#brewScreen>.figma-brew-host{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.figma-brew-canvas,.figma-brew-scene{display:block;width:100%;height:100%}
+.figma-brew-scene{position:relative;overflow:hidden;background:#302620}
+.figma-brew-scene img{position:absolute;left:-42.23%;top:-42.29%;width:184.47%;height:166.02%;max-width:none;object-fit:cover}
+.figma-brew-shade{position:absolute;inset:0;background:linear-gradient(#161519a8,#1c171f54 28%,#161519bd)}
+#brewScreen>.scene-intro{height:108px;margin:0 auto}
+#brewScreen .scene-intro h2{margin:6px 0 0}
+#brewScreen .cauldron{width:min(92vw,470px);margin:103px auto 0;filter:none}
+#brewScreen .cauldron-liquid{background:linear-gradient(115deg,var(--liquid) 0%,var(--liquid-2) 52%,var(--liquid-3) 100%);-webkit-mask-image:url('/figma-brew/cauldron-liquid.svg');mask-image:url('/figma-brew/cauldron-liquid.svg');opacity:.95}
+#brewScreen .cauldron.is-stirring .cauldron-liquid{filter:brightness(1.12) saturate(1.15)}
+#brewScreen .cauldron-art{z-index:3}
+#brewScreen .stir-pad{inset:auto;left:16%;top:9.4%;width:68%;height:18.5%;border-radius:50%;cursor:crosshair;touch-action:none;user-select:none}
+#brewScreen .stir-pad:focus-visible{outline:2px solid #f5d993;outline-offset:2px}
+#brewScreen .stir-svg{position:absolute;z-index:2;left:16%;top:9.4%;display:block;width:68%;height:12.2%;overflow:visible;pointer-events:none}
+.stir-svg path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.stir-guide{stroke:#f5dfb1;stroke-width:1.35;stroke-dasharray:3.3 4.2;opacity:.9}
+.stir-glow,.stir-trace{stroke:#f5dfb1}
+.stir-glow{stroke-width:12;opacity:.55;filter:blur(5px)}
+.stir-trace{stroke-width:6;filter:drop-shadow(0 0 3px #ffeed6)}
+.stir-tip{fill:#fff2cb;stroke:#7b695a;stroke-width:1.4;filter:drop-shadow(0 0 4px #fff2cbaa)}
+#brewScreen #brewStatus{margin:59.5px auto 0;min-height:22.4px}
+#brewScreen .brew-actions{position:absolute;top:834px;left:50%;margin:0;transform:translateX(-50%)}
+.brew-result-glow{position:fixed;inset:0;z-index:100;pointer-events:auto;background:radial-gradient(circle at var(--glow-x) var(--glow-y),#f5eab3 0%,#f9e7bd 54%,#f1d99d 100%)}
+
+@media(max-width:700px){
+  #brewScreen{padding:76px 10px 48px}
+  .figma-brew-scene img{left:50%;top:0;width:auto;height:100%;transform:translateX(-50%);object-fit:cover}
+  #brewScreen>.scene-intro{height:88px}
+  #brewScreen .scene-intro h2{font-size:29px}
+  #brewScreen .cauldron{margin-top:62px}
+  #brewScreen #brewStatus{max-width:320px;margin-top:61px;font-size:13px}
+  #brewScreen .brew-actions{position:relative;top:auto;left:auto;margin:22px auto 0;transform:none}
+}

@@ -1,5 +1,5 @@
 {
-  "target": "enterWorkshopButton",
+  "className": "borderless-button",
   "figmaFileKey": "8Si3vY5Lr3YmqZzymCXjlH",
   "figmaBackgroundNode": "105:69",
   "source": "assets/candlelit-source/button-slate/btn-slate-borderless.png",
@@ -7,8 +7,8 @@
   "border": [14, 10, 14, 10],
   "states": {
     "default": { "brightness": 1, "offsetY": 0, "glow": "none" },
-    "hover": { "brightness": 1.08, "offsetY": -2, "glow": "0 0 24px 7px #d6a64588" },
-    "pressed": { "brightness": 0.72, "offsetY": 2, "glow": "0 0 18px 5px #b7843570" },
+    "hover": { "brightness": 1.08, "offsetY": -2, "glow": "none" },
+    "pressed": { "brightness": 0.72, "offsetY": 2, "glow": "none" },
     "disabled": { "brightness": 0.65, "offsetY": 0, "glow": "none" }
   }
 }

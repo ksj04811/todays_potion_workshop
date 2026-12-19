@@ -1,0 +1,45 @@
+/* Figma 35:55. Card art uses the Candlelit panel_paper.slice.json rule in slices.css. */
+#ingredientsScreen{display:flex;flex-direction:column;min-height:100svh;padding:76px 20px 72px}
+#ingredientsScreen>.scene-intro{flex:none;width:100%;margin:0 auto}
+#ingredientsScreen .scene-intro h2{margin:6px 0 0}
+#ingredientsScreen .ingredient-grid{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:min(100%,1024px);max-width:none;min-height:328px;margin:32px auto 10px}
+#ingredientsScreen .ingredient-row{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:100%}
+#ingredientsScreen .ingredient-card{display:flex;flex:0 0 220px;flex-direction:column;align-items:center;width:220px;height:242px;min-height:0;padding:22px 18px 20px;background:none;box-shadow:0 9px 18px #170d0b75;text-align:center}
+#ingredientsScreen .ingredient-art-frame{display:flex;align-items:center;justify-content:center;flex:none;width:150px;height:134px;margin:0 auto 5px}
+#ingredientsScreen .ingredient-art-frame img{display:block;width:92%;height:92%;max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px #2a1d1744)}
+#ingredientsScreen .ingredient-card h3{width:100%;margin:0 0 4px;color:#493529;font:700 18px/1.25 WorkshopSerif,serif}
+#ingredientsScreen .ingredient-criterion{width:100%;margin:0;color:#765b3d;font-size:11px;line-height:1.35;overflow-wrap:break-word}
+#ingredientsScreen .ingredient-grid[data-count="1"] .ingredient-card{flex-basis:304px;width:304px;height:300px;padding-top:28px}
+#ingredientsScreen .ingredient-grid[data-count="1"] .ingredient-art-frame{width:177px;height:153px;margin-bottom:11px}
+#ingredientsScreen .ingredient-grid[data-count="1"] .ingredient-card h3{font-size:21px;margin-bottom:7px}
+#ingredientsScreen .ingredient-grid[data-count="1"] .ingredient-criterion{font-size:13px}
+#ingredientsScreen .ingredient-grid[data-count="2"] .ingredient-card,#ingredientsScreen .ingredient-grid[data-count="3"] .ingredient-card{flex-basis:250px;width:250px;height:270px}
+#ingredientsScreen .ingredient-grid[data-count="2"] .ingredient-art-frame,#ingredientsScreen .ingredient-grid[data-count="3"] .ingredient-art-frame{width:165px;height:148px;margin-bottom:9px}
+#ingredientsScreen>.scene-note{width:100%;margin:5px auto 0;font-size:12px}
+#ingredientsScreen>.screen-actions{flex:none;width:min(100%,620px);margin:15px auto 0}
+#ingredientsScreen>.screen-actions .sprite-button{min-width:0;width:164px;padding:4px 8px;white-space:nowrap}
+#ingredientsScreen>.screen-actions #prepareButton{width:150px}
+#ingredientsScreen>.figma-ingredients-host{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#ingredientsScreen.figma-ingredients-mounted::before{display:none}
+.figma-ingredients-canvas,.figma-ingredients-scene{display:block;width:100%;height:100%}
+.figma-ingredients-scene{position:relative;background:#302620}
+.figma-ingredients-scene img,.figma-ingredients-shade{position:absolute;inset:0;width:100%;height:100%}
+.figma-ingredients-scene img{object-fit:cover;object-position:center}
+.figma-ingredients-shade{background:linear-gradient(#161519a8,#1c171f54 28%,#161519bd)}
+
+@media(max-width:700px){
+  #ingredientsScreen{padding:76px 10px 48px}
+  #ingredientsScreen .scene-intro h2{font-size:29px}
+  #ingredientsScreen .ingredient-grid{min-height:290px;gap:8px;margin:30px auto 9px}
+  #ingredientsScreen .ingredient-row{gap:8px}
+  #ingredientsScreen .ingredient-card,#ingredientsScreen .ingredient-grid[data-count="2"] .ingredient-card,#ingredientsScreen .ingredient-grid[data-count="3"] .ingredient-card{flex:0 0 calc((100vw - 28px)/2);width:calc((100vw - 28px)/2);height:242px;padding:16px 10px 20px}
+  #ingredientsScreen .ingredient-art-frame,#ingredientsScreen .ingredient-grid[data-count="2"] .ingredient-art-frame,#ingredientsScreen .ingredient-grid[data-count="3"] .ingredient-art-frame{width:min(115px,100%);height:100px;margin-bottom:5px}
+  #ingredientsScreen .ingredient-card h3{font-size:16px}
+  #ingredientsScreen .ingredient-criterion{font-size:11px}
+  #ingredientsScreen .ingredient-grid[data-count="1"] .ingredient-card{flex-basis:min(304px,100%);width:min(304px,100%);height:300px;padding-top:28px}
+  #ingredientsScreen .ingredient-grid[data-count="1"] .ingredient-art-frame{width:177px;height:153px;margin-bottom:11px}
+  #ingredientsScreen .ingredient-grid[data-count="1"] .ingredient-card h3{font-size:21px}
+  #ingredientsScreen .ingredient-grid[data-count="1"] .ingredient-criterion{font-size:13px}
+  #ingredientsScreen>.screen-actions{gap:8px}
+  #ingredientsScreen>.screen-actions .sprite-button,#ingredientsScreen>.screen-actions #prepareButton{width:min(46%,164px);padding:8px;font-size:14px}
+}

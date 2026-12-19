@@ -27,16 +27,17 @@ export function createPotionCabinet(root, { onOpenPotion }) {
       <img class="cabinet-frame" src="/candlelit/cabinet.webp" alt="" aria-hidden="true">
       <img class="cabinet-parchment" src="/candlelit/cabinet-parchment.webp" alt="" aria-hidden="true">
       <div class="cabinet-calendar" role="group">
-        <div class="cabinet-calendar-heading"><span class="cabinet-month"></span><span class="cabinet-year"></span></div>
+        <div class="cabinet-calendar-heading">
+          <span class="cabinet-month"></span><span class="cabinet-year"></span>
+          <div class="cabinet-month-nav">
+            <button class="cabinet-prev" type="button" aria-label="이전 달">‹ 이전 달</button>
+            <span class="cabinet-month-label"></span>
+            <button class="cabinet-next" type="button" aria-label="다음 달">다음 달 ›</button>
+          </div>
+        </div>
         <div class="cabinet-calendar-grid"></div>
       </div>
     </div>
-    <div class="cabinet-month-nav">
-      <button class="text-link cabinet-prev" type="button" aria-label="이전 달">← 이전 달</button>
-      <span class="cabinet-month-label"></span>
-      <button class="text-link cabinet-next" type="button" aria-label="다음 달">다음 달 →</button>
-    </div>
-    <p id="cabinetEmpty" class="cabinet-empty scene-note dark-note" hidden>아직 보관한 포션이 없어요.</p>
     <div class="cabinet-day-records" hidden></div>`;
 
   const calendar = root.querySelector('.cabinet-calendar');
@@ -46,16 +47,9 @@ export function createPotionCabinet(root, { onOpenPotion }) {
   let records = [];
   let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let selectedDate = null;
-  let initialized = false;
 
   function recordsOn(key) {
     return records.filter(record => dateKey(record) === key);
-  }
-
-  function firstRecordDateInMonth() {
-    const prefix = `${month.getFullYear()}-${pad(month.getMonth() + 1)}-`;
-    const record = records.find(item => dateKey(item)?.startsWith(prefix));
-    return record ? dateKey(record) : null;
   }
 
   function selectDate(key) {
@@ -66,13 +60,19 @@ export function createPotionCabinet(root, { onOpenPotion }) {
   function renderDayList() {
     dayRecords.replaceChildren();
     const selected = selectedDate ? recordsOn(selectedDate) : [];
-    dayRecords.hidden = selected.length === 0;
-    if (!selected.length) return;
+    dayRecords.hidden = !selectedDate;
+    if (!selectedDate) return;
 
     const heading = document.createElement('h3');
     const [year, monthNumber, day] = selectedDate.split('-').map(Number);
     heading.textContent = `${year}년 ${monthNumber}월 ${day}일의 포션`;
     dayRecords.append(heading);
+    if (!selected.length) {
+      const empty = document.createElement('p');
+      empty.textContent = '이 날에 보관한 포션이 없어요.';
+      dayRecords.append(empty);
+      return;
+    }
     for (const record of selected) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -113,12 +113,18 @@ export function createPotionCabinet(root, { onOpenPotion }) {
       const day = cell - firstWeekday + 1;
       const key = `${year}-${pad(monthNumber)}-${pad(day)}`;
       const entries = day >= 1 && day <= days ? recordsOn(key) : [];
-      const element = document.createElement(entries.length ? 'button' : 'span');
+      const isDate = day >= 1 && day <= days;
+      const element = document.createElement(isDate ? 'button' : 'span');
       element.className = 'cabinet-day';
       if (cell % 7 === 0) element.classList.add('weekday-0');
       if (cell % 7 === 6) element.classList.add('weekday-6');
       if (cell >= (rows - 1) * 7) element.classList.add('last-row');
-      if (day >= 1 && day <= days) {
+      if (isDate) {
+        element.type = 'button';
+        element.classList.add('is-date');
+        element.setAttribute('aria-label', `${monthNumber}월 ${day}일${entries.length ? `, 포션 ${entries.length}개` : ', 보관한 포션 없음'}${entries.some(item => item.is_favorite) ? ', 즐겨찾기 포함' : ''}`);
+        element.setAttribute('aria-pressed', String(selectedDate === key));
+        element.addEventListener('click', () => selectDate(key));
         const number = document.createElement('span');
         number.textContent = day;
         element.append(number);
@@ -127,30 +133,27 @@ export function createPotionCabinet(root, { onOpenPotion }) {
         element.setAttribute('aria-hidden', 'true');
       }
       if (entries.length) {
-        element.type = 'button';
         element.classList.add('has-potions');
-        element.setAttribute('aria-label', `${monthNumber}월 ${day}일, 포션 ${entries.length}개`);
-        element.setAttribute('aria-pressed', String(selectedDate === key));
-        const mark = document.createElement('span');
+        const mark = document.createElement('img');
         mark.className = 'cabinet-day-mark';
+        mark.src = entries.some(item => item.is_favorite) ? '/candlelit/cabinet-star-gold.webp' : '/candlelit/cabinet-star-silver.webp';
+        mark.alt = '';
         mark.setAttribute('aria-hidden', 'true');
         element.append(mark);
-        element.addEventListener('click', () => selectDate(key));
       }
       grid.append(element);
     }
-    root.querySelector('.cabinet-empty').hidden = records.length > 0;
     renderDayList();
   }
 
   root.querySelector('.cabinet-prev').addEventListener('click', () => {
     month = new Date(month.getFullYear(), month.getMonth() - 1, 1);
-    selectedDate = firstRecordDateInMonth();
+    selectedDate = null;
     render();
   });
   root.querySelector('.cabinet-next').addEventListener('click', () => {
     month = new Date(month.getFullYear(), month.getMonth() + 1, 1);
-    selectedDate = firstRecordDateInMonth();
+    selectedDate = null;
     render();
   });
 
@@ -161,16 +164,9 @@ export function createPotionCabinet(root, { onOpenPotion }) {
       if (validFocus) {
         month = monthFor(validFocus);
         selectedDate = recordsOn(validFocus).length ? validFocus : null;
-      } else if (!initialized && records.length) {
-        const latestDate = dateKey(records[0]);
-        if (latestDate) {
-          month = monthFor(latestDate);
-          selectedDate = latestDate;
-        }
-      } else if (selectedDate && !recordsOn(selectedDate).length) {
+      } else {
         selectedDate = null;
       }
-      initialized = true;
       render();
     },
   };

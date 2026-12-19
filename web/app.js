@@ -1,22 +1,46 @@
 import { analyzePhoto } from './colors.js';
 import { ingredients, describeIngredients, makeDefaultCopy } from './data.js';
-import { generatePotionCopy } from './ai.js';
-import { storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, photoUrlFor, itemUrlFor, removePotion, removeAccount } from './store.js';
+import { matchedIngredientKeys } from './ingredient-rules.js';
+import { storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, setPotionFavorite, photoUrlFor, itemUrlFor, removePotion, removeAccount } from './store.js';
 import { createPotionCabinet } from './potion-cabinet.js';
-import { mediaKinds, ingredientFor, ingredientCounts, usableUrl } from './media.js';
+import { mediaKinds, usableUrl } from './media.js';
+import { emotionAxes, emotionLevel, stirringEmotionPalette } from './emotions.js';
 
 const $ = id => document.getElementById(id);
 const screenNames = ['registration', 'home', 'journal', 'ingredients', 'process', 'brew', 'result', 'cabinet'];
 const state = {
-  user: null, profile: null, screen: 'registration', photoBlob: null, photoUrl: null, photoName: '', photoPalette: [], palette: [], photoReadId: 0,
-  entries: [], entryIndex: 0, currentAudioBlob: null, currentAudioName: '', counts: { berry: 0, leaf: 0, flower: 0, feather: 0 }, order: [], processIndex: 0, processProgress: 0,
-  stirAngle: null, stirDistance: 0, brewDone: false, draftId: null, dirty: false, aiSource: 'fallback',
+  user: null, profile: null, screen: 'registration', photoBlob: null, photoUrl: null, photoName: '', photoPalette: [], palette: [], stirPalette: [], photoReadId: 0,
+  entries: [], entryIndex: 0, pageCount: 1, currentKind: 'photo', currentAudioBlob: null, currentAudioName: '', materialKeys: [], counts: {}, order: [], processRemaining: [], processPage: 0, processBusy: false,
+  traceProgress: 0, tracePointerId: null, brewDone: false, draftId: null, dirty: false, aiSource: 'fallback',
   potions: [], cabinetFocusDate: null, selectedPotion: null, detailUrls: [], soundOn: localStorage.getItem('potion-sound') !== 'off',
 };
 let toastTimer;
+let mailboxToastTimer;
 let audioContext;
-let flowerTimer;
+let processDrag;
 let potionCabinet;
+let resultTransitioning = false;
+
+function selectedEmotion() { return document.querySelector('input[name="emotion"]:checked')?.value || emotionAxes[0].name; }
+function renderEmotionScale() {
+  const axis = emotionAxes.find(item => item.name === selectedEmotion()) || emotionAxes[0];
+  const value = Number($('emotionIntensity').value);
+  $('emotionIntensity').setAttribute('aria-valuetext', emotionLevel(axis.name, value));
+  $('emotionScale').replaceChildren(...axis.levels.map((level, index) => {
+    const span = document.createElement('span'); span.textContent = level;
+    span.classList.toggle('active', Math.round(value) === index + 1);
+    return span;
+  }));
+}
+function renderEmotions() {
+  $('emotionGrid').replaceChildren(...emotionAxes.map((axis, index) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input'); input.type = 'radio'; input.name = 'emotion'; input.value = axis.name; input.checked = index === 0;
+    const span = document.createElement('span'); span.textContent = axis.name;
+    label.append(input, span); return label;
+  }));
+  renderEmotionScale();
+}
 
 function getPotionCabinet() {
   potionCabinet ||= createPotionCabinet($('potionCabinet'), { onOpenPotion: openDetail });
@@ -29,6 +53,28 @@ function showToast(message) {
   toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { toast.hidden = true; }, 4500);
+}
+
+function showMailboxToast() {
+  const toast = $('mailboxToast');
+  toast.hidden = false;
+  clearTimeout(mailboxToastTimer);
+  mailboxToastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
+}
+
+async function updateHomeCauldron() {
+  const section = $('homeScreen');
+  const profile = state.profile;
+  try {
+    const potions = await listPotions(state.user);
+    if (state.screen !== 'home' || state.profile !== profile) return;
+    const color = potions[0]?.palette?.[0];
+    const residue = /^#[\da-f]{6}$/i.test(color || '') ? color : '';
+    section.dataset.homeResidue = residue;
+    section.dispatchEvent(new CustomEvent('home-residue-change', { detail: residue }));
+  } catch (error) {
+    console.error('가마솥의 마지막 포션 색을 불러오지 못했습니다.', error);
+  }
 }
 
 function loadArt(section) {
@@ -45,25 +91,56 @@ function loadArt(section) {
     $('bookPageTwo').style.backgroundImage = "url('/candlelit/book-right.webp')";
   }
   if (section.classList.contains('desk-screen')) section.style.backgroundImage = "url('/candlelit/desk.webp')";
-  if (section.id === 'brewScreen') section.style.backgroundImage = "url('/candlelit/workshop.webp')";
+  if (section.id === 'brewScreen' || section.id === 'processScreen') section.style.backgroundImage = "url('/candlelit/workshop.webp')";
   if (section.id === 'cabinetScreen') section.style.backgroundImage = "url('/candlelit/shop.webp')";
 }
 
 function showScreen(name) {
-  for (const item of screenNames) {
-    const section = $(`${item}Screen`);
-    section.hidden = item !== name;
-    if (item === name) loadArt(section);
-  }
-  state.screen = name;
-  if (name === 'home') {
-    import('./figma-home.jsx').then(({ mountFigmaHome }) => mountFigmaHome($('homeScreen')))
-      .catch(error => console.error('공방 화면 효과를 불러오지 못했습니다.', error));
-  }
-  $('homeNav').hidden = name === 'home' || name === 'registration';
-  window.scrollTo({ top: 0, behavior: 'instant' });
-  const heading = $(`${name}Heading`) || $('homeTitle');
-  heading?.focus?.({ preventScroll: true });
+  const direction = state.screen === 'home' && name === 'cabinet' ? 'left'
+    : state.screen === 'home' && name === 'journal' ? 'down' : '';
+  const update = () => {
+    for (const item of screenNames) {
+      const section = $(`${item}Screen`);
+      section.hidden = item !== name;
+      if (item === name) loadArt(section);
+    }
+    state.screen = name;
+    if (name === 'home') {
+      import('./figma-home.jsx').then(({ mountFigmaHome }) => mountFigmaHome($('homeScreen')))
+        .catch(error => console.error('공방 화면 효과를 불러오지 못했습니다.', error));
+      updateHomeCauldron();
+    } else {
+      $('mailboxToast').hidden = true;
+      clearTimeout(mailboxToastTimer);
+    }
+    if (name === 'ingredients') {
+      import('./figma-ingredients.jsx').then(({ mountFigmaIngredients }) => mountFigmaIngredients($('ingredientsScreen')))
+        .catch(error => console.error('재료 화면 효과를 불러오지 못했습니다.', error));
+    }
+    if (name === 'process') {
+      import('./figma-cauldron-ingredients.jsx').then(({ mountFigmaCauldronIngredients }) => mountFigmaCauldronIngredients($('processScreen')))
+        .catch(error => console.error('가마솥 재료 화면 효과를 불러오지 못했습니다.', error));
+    }
+    if (name === 'brew') {
+      import('./figma-brew.jsx').then(({ mountFigmaBrew }) => mountFigmaBrew($('brewScreen')))
+        .catch(error => console.error('가마솥 화면 효과를 불러오지 못했습니다.', error));
+    }
+    if (name === 'cabinet') {
+      import('./figma-cabinet.jsx').then(({ mountFigmaCabinet }) => mountFigmaCabinet($('cabinetScreen')))
+        .catch(error => console.error('물약장 화면 효과를 불러오지 못했습니다.', error));
+    }
+    $('homeNav').hidden = name === 'home' || name === 'registration' || name === 'journal' || name === 'ingredients' || name === 'process' || name === 'brew' || name === 'cabinet';
+    $('accountButton').hidden = name === 'home' || name === 'journal' || name === 'ingredients' || name === 'process' || name === 'brew' || name === 'cabinet';
+    $('cursorLight').hidden = true;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const heading = $(`${name}Heading`) || $('homeTitle');
+    heading?.focus?.({ preventScroll: true });
+  };
+  if (direction && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.dataset.homeTransition = direction;
+    const transition = document.startViewTransition(update);
+    transition.finished.finally(() => { delete document.documentElement.dataset.homeTransition; });
+  } else update();
 }
 
 function leavingDraft() {
@@ -85,10 +162,8 @@ function clearPhoto() {
   state.photoBlob = null; state.photoUrl = null; state.photoName = ''; state.photoPalette = []; state.palette = [];
   $('photoPreview').hidden = true;
   $('photoPreview').removeAttribute('src');
-  $('photoPlaceholder').hidden = false;
-  $('photoReplace').hidden = true;
-  $('photoFilename').textContent = '사진을 고르면 꽃 재료가 생겨요.';
-  $('journalPalette').replaceChildren();
+  $('photoFilename').textContent = '';
+  $('photoFilename').hidden = true;
   $('photoError').textContent = '';
 }
 
@@ -96,23 +171,18 @@ function resetDraft() {
   state.photoReadId++;
   clearPhoto();
   state.entries = [];
-  state.entryIndex = 0; state.currentAudioBlob = null; state.currentAudioName = '';
-  state.counts = { berry: 0, leaf: 0, flower: 0, feather: 0 };
-  state.order = []; state.processIndex = 0; state.processProgress = 0;
-  state.stirDistance = 0; state.brewDone = false;
+  state.entryIndex = 0; state.pageCount = 1; state.currentAudioBlob = null; state.currentAudioName = '';
+  state.materialKeys = []; state.counts = {};
+  state.order = []; state.processRemaining = []; state.processPage = 0; state.processBusy = false;
+  state.traceProgress = 0; state.tracePointerId = null; state.brewDone = false; state.stirPalette = [];
   state.draftId = crypto.randomUUID(); state.dirty = false; state.aiSource = 'fallback';
   $('recordStory').value = '';
   $('recordWeather').value = '';
   $('recordCompanions').value = '';
-  $('entryKind').value = 'photo';
-  $('entryFile').value = '';
-  $('entryUrl').value = '';
-  $('entryLat').value = ''; $('entryLon').value = '';
-  $('entrySelectedFile').textContent = ''; $('entrySelectedFile').hidden = true;
+  state.currentKind = 'photo';
   $('entryError').textContent = '';
-  updateEntryFields(false);
-  $('aiConsent').checked = false;
-  document.querySelector('input[name="emotion"][value="잔잔함"]').checked = true;
+  document.querySelector('input[name="emotion"]').checked = true;
+  $('emotionIntensity').value = '2'; renderEmotionScale();
   dateTimeDefaults();
   updateJournalStatus();
   $('prepareButton').disabled = true;
@@ -144,31 +214,21 @@ function newPotion() {
 
 function setBookPage(page) {
   $('book').dataset.page = String(page);
+  $('bookPageIndicator').textContent = `Page ${state.entryIndex + 1} of ${state.pageCount}`;
   const mobile = window.matchMedia('(max-width:700px)').matches;
-  $('bookProgress').textContent = `${state.entryIndex + 1}번째 기록${mobile ? ` · ${page === 1 ? '왼쪽' : '오른쪽'}` : ''}`;
-  $('bookBack').textContent = mobile && page === 2 ? '왼쪽 쪽' : state.entryIndex ? '이전 기록' : '공방으로';
-  $('bookNext').textContent = mobile && page === 1 ? '오른쪽 쪽' : state.entryIndex + 1 < state.entries.length ? '다음 기록' : '새 기록 펼치기';
-  $('bookNext').disabled = !(mobile && page === 1) && state.entryIndex === 7 && state.entryIndex + 1 >= state.entries.length;
-  $('finishJournalButton').hidden = mobile && page === 1;
-  $('deleteJournalEntryButton').hidden = state.entryIndex >= state.entries.length;
-}
-
-function renderSwatches(container, palette) {
-  container.replaceChildren();
-  for (const color of palette) {
-    const swatch = document.createElement('span');
-    swatch.className = 'swatch';
-    swatch.style.backgroundColor = color;
-    swatch.title = color;
-    container.append(swatch);
-  }
+  $('bookBack').hidden = state.entryIndex === 0 && !(mobile && page === 2);
+  $('bookBack').textContent = '이전 페이지';
+  const showingLeftPage = mobile && page === 1;
+  $('bookNext').textContent = showingLeftPage || state.entryIndex + 1 < state.pageCount ? '다음 페이지' : '페이지 추가';
+  $('bookNext').disabled = false;
+  $('finishJournalButton').hidden = false;
+  $('finishJournalButton').textContent = '입력 완료';
 }
 
 async function choosePhoto(file) {
   if (!file) return;
   const reading = ++state.photoReadId;
   $('photoError').textContent = '';
-  $('photoFilename').textContent = '사진의 색을 살펴보고 있어요…';
   try {
     const result = await analyzePhoto(file);
     if (reading !== state.photoReadId) { URL.revokeObjectURL(result.previewUrl); return; }
@@ -181,17 +241,49 @@ async function choosePhoto(file) {
     state.dirty = true;
     $('photoPreview').src = result.previewUrl;
     $('photoPreview').hidden = false;
-    $('photoPlaceholder').hidden = true;
-    $('photoReplace').hidden = false;
-    $('photoFilename').textContent = `${file.name} · 보관용 ${Math.round(result.blob.size / 1024)}KB`;
+    $('photoFilename').textContent = fileTypeName(file);
+    $('photoFilename').hidden = false;
     $('entryError').textContent = '';
-    renderSwatches($('journalPalette'), state.palette);
     updateJournalStatus();
   } catch (error) {
     if (reading !== state.photoReadId) return;
-    $('photoFilename').textContent = state.photoBlob ? `${state.photoName} · 이전 사진을 유지했어요.` : '사진을 다시 골라주세요.';
-    $('photoError').textContent = error.message || '사진을 읽지 못했어요.';
+    clearPhoto();
+    state.photoBlob = file; state.photoName = file.name; state.photoPalette = ['#ab9684'];
+    state.photoUrl = URL.createObjectURL(file); state.dirty = true;
+    $('photoPreview').src = state.photoUrl; $('photoPreview').hidden = false;
+    $('photoFilename').textContent = fileTypeName(file);
+    $('photoFilename').hidden = false;
+    $('photoError').textContent = '';
+    updateJournalStatus();
   }
+}
+
+function fileKind(file) {
+  const type = file.type || '';
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  if (type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'avif', 'bmp', 'tiff'].includes(ext)) return 'photo';
+  if (type.startsWith('video/') || ['mp4', 'mov', 'webm', 'mkv', 'avi'].includes(ext)) return 'video';
+  if (type.startsWith('audio/') || ['mp3', 'm4a', 'wav', 'ogg', 'flac', 'aac'].includes(ext)) return ['mp3', 'm4a', 'flac', 'aac'].includes(ext) ? 'music' : 'voice';
+  return 'file';
+}
+function fileTypeName(file) {
+  const extension = file.name.includes('.') ? file.name.split('.').pop()?.toUpperCase() : '';
+  return extension ? `${extension} 파일` : file.type || '파일';
+}
+async function chooseAttachment(file) {
+  if (!file) return;
+  const kind = fileKind(file);
+  if (kind === 'photo') {
+    if (state.currentKind !== 'photo') { state.currentKind = 'photo'; updateEntryFields(); }
+    await choosePhoto(file);
+    return;
+  }
+  if (state.currentKind !== kind) { state.currentKind = kind; updateEntryFields(); }
+  clearPhoto();
+  state.currentAudioBlob = file; state.currentAudioName = file.name; state.dirty = true;
+  $('photoFilename').textContent = fileTypeName(file);
+  $('photoFilename').hidden = false;
+  updateJournalStatus();
 }
 
 function readRecord() {
@@ -199,7 +291,7 @@ function readRecord() {
   return {
     record_date: first?.date || $('recordDate').value,
     record_time: first?.time || $('recordTime').value,
-    emotion: first?.mood || '잔잔함',
+    emotion: first?.mood || emotionAxes[0].name,
     story: first?.story || '',
   };
 }
@@ -207,18 +299,10 @@ function readRecord() {
 function getEntries() { return state.entries; }
 
 function updateEntryFields(resetMedia = true) {
-  const kind = $('entryKind').value;
-  $('photoField').hidden = kind !== 'photo';
-  $('entryFileField').hidden = !['voice', 'music'].includes(kind);
-  $('entryUrlField').hidden = !['video', 'voice', 'music'].includes(kind);
-  $('entryLocationFields').hidden = kind !== 'location';
   if (resetMedia) {
     state.photoReadId++;
     clearPhoto();
     state.currentAudioBlob = null; state.currentAudioName = '';
-    $('entryFile').value = ''; $('entryUrl').value = '';
-    $('entryLat').value = ''; $('entryLon').value = '';
-    $('entrySelectedFile').hidden = true;
     $('entryError').textContent = ''; $('photoError').textContent = '';
     state.dirty = true;
     updateJournalStatus();
@@ -226,41 +310,30 @@ function updateEntryFields(resetMedia = true) {
 }
 
 function updateJournalStatus() {
-  state.counts = ingredientCounts(state.entries);
   const firstPhotoIndex = state.entries.findIndex(entry => entry.kind === 'photo');
-  const currentPhotoFirst = !!state.photoBlob && $('entryKind').value === 'photo' && (firstPhotoIndex < 0 || state.entryIndex <= firstPhotoIndex);
+  const currentPhotoFirst = !!state.photoBlob && state.currentKind === 'photo' && (firstPhotoIndex < 0 || state.entryIndex <= firstPhotoIndex);
   state.palette = (currentPhotoFirst ? state.photoPalette : state.entries[firstPhotoIndex]?.palette) || ['#ab9684'];
-  renderSwatches($('journalPalette'), state.palette);
   setBookPage(Number($('book').dataset.page || 1));
 }
 
 function editorHasContent() {
-  return !!(state.photoBlob || state.currentAudioBlob || $('entryUrl').value.trim() || $('entryLat').value || $('entryLon').value || $('recordStory').value.trim());
+  return !!(state.photoBlob || state.currentAudioBlob || $('recordStory').value.trim());
 }
 
 function commitEntry() {
-  const kind = $('entryKind').value;
+  const kind = state.photoBlob ? 'photo' : state.currentAudioBlob ? state.currentKind : 'text';
   const story = $('recordStory').value.trim();
-  const url = usableUrl($('entryUrl').value.trim());
   $('entryError').textContent = ''; $('photoError').textContent = '';
   const fail = message => { $('entryError').textContent = message; return false; };
   if (!$('recordDate').value || !$('recordTime').value) return fail('날짜와 시간을 적어주세요.');
-  if (kind === 'photo' && !state.photoBlob) return fail('사진을 골라주세요. 글만 남기려면 왼쪽에서 글을 선택하세요.');
-  if (kind === 'text' && !story) return fail('글 기록에는 이야기를 적어주세요.');
-  if (kind === 'video' && !url) return fail('https://로 시작하는 동영상 링크를 적어주세요.');
-  if (['voice', 'music'].includes(kind) && !state.currentAudioBlob && !url) return fail('소리 파일이나 링크를 넣어주세요.');
+  if (kind === 'text' && !story) return fail('파일이나 이야기를 입력해 주세요.');
   const existing = state.entries[state.entryIndex];
-  const entry = { id: existing?.id || crypto.randomUUID(), kind, date: $('recordDate').value, time: $('recordTime').value,
-    story, mood: document.querySelector('input[name="emotion"]:checked')?.value || '잔잔함',
+  const id = existing?.id || crypto.randomUUID();
+  const entry = { id, kind, date: $('recordDate').value, time: $('recordTime').value,
+    story, mood: selectedEmotion(), intensity: Number($('emotionIntensity').value),
     weather: $('recordWeather').value, companions: $('recordCompanions').value.trim() };
-  if (kind === 'location') {
-    const lat = Number($('entryLat').value), lon = Number($('entryLon').value);
-    if (!$('entryLat').value || !$('entryLon').value || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return fail('위도와 경도를 확인해 주세요.');
-    entry.lat = lat; entry.lon = lon;
-  }
-  if (url && ['video', 'voice', 'music'].includes(kind)) entry.url = url;
   if (kind === 'photo') { entry.blob = state.photoBlob; entry.name = state.photoName; entry.palette = state.photoPalette; }
-  if (['voice', 'music'].includes(kind) && state.currentAudioBlob) {
+  if (['voice', 'music', 'video', 'file'].includes(kind) && state.currentAudioBlob) {
     entry.blob = state.currentAudioBlob; entry.name = state.currentAudioName; entry.mime = state.currentAudioBlob.type;
   }
   state.entries[state.entryIndex] = entry;
@@ -275,16 +348,13 @@ function loadEntry(index) {
   state.currentAudioBlob = null; state.currentAudioName = '';
   state.entryIndex = index;
   const entry = state.entries[index];
-  $('entryKind').value = entry?.kind || 'photo';
-  updateEntryFields(false);
-  $('entryFile').value = '';
-  $('entryUrl').value = entry?.url || '';
-  $('entryLat').value = entry?.lat ?? '';
-  $('entryLon').value = entry?.lon ?? '';
+  state.currentKind = entry?.kind || 'photo';
   $('recordStory').value = entry?.story || '';
   $('recordWeather').value = entry?.weather || '';
   $('recordCompanions').value = entry?.companions || '';
-  document.querySelector(`input[name="emotion"][value="${entry?.mood || '잔잔함'}"]`).checked = true;
+  const emotionInput = [...document.querySelectorAll('input[name="emotion"]')].find(input => input.value === entry?.mood) || document.querySelector('input[name="emotion"]');
+  emotionInput.checked = true;
+  $('emotionIntensity').value = String(entry?.intensity || 2); renderEmotionScale();
   dateTimeDefaults();
   if (entry?.date) $('recordDate').value = entry.date;
   else if (state.entries[0]?.date) $('recordDate').value = state.entries[0].date;
@@ -294,61 +364,75 @@ function loadEntry(index) {
     state.photoBlob = entry.blob; state.photoName = entry.name; state.photoPalette = entry.palette || [];
     state.photoUrl = URL.createObjectURL(entry.blob);
     $('photoPreview').src = state.photoUrl; $('photoPreview').hidden = false;
-    $('photoPlaceholder').hidden = true; $('photoReplace').hidden = false;
-    $('photoFilename').textContent = entry.name || '기록 사진';
+    $('photoFilename').textContent = entry.name ? fileTypeName({ name: entry.name }) : '이미지 파일';
+    $('photoFilename').hidden = false;
   }
-  if (['voice', 'music'].includes(entry?.kind) && entry.blob) {
+  if (['voice', 'music', 'video', 'file'].includes(entry?.kind) && entry.blob) {
     state.currentAudioBlob = entry.blob; state.currentAudioName = entry.name || '소리 파일';
   }
-  $('entrySelectedFile').textContent = state.currentAudioName;
-  $('entrySelectedFile').hidden = !state.currentAudioName;
+  if (state.currentAudioName) { $('photoFilename').textContent = fileTypeName({ name: state.currentAudioName, type: entry.mime }); $('photoFilename').hidden = false; }
   updateJournalStatus();
 }
 
-async function turnToEntry(index) {
-  const book = $('book');
-  book.classList.add('is-turning');
-  $('bookBack').disabled = $('bookNext').disabled = $('finishJournalButton').disabled = true;
-  await new Promise(resolve => setTimeout(resolve, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260));
+function turnToEntry(index) {
   loadEntry(index);
   setBookPage(1);
-  $('bookBack').disabled = $('finishJournalButton').disabled = false;
-  book.classList.remove('is-turning');
-  $('journalHeading').scrollIntoView({ block: 'start' });
 }
 
 function renderIngredients() {
-  const entries = getEntries();
+  const keys = state.materialKeys;
+  const rowSizes = { 1: [1], 2: [2], 3: [3], 4: [4], 5: [3, 2], 6: [3, 3], 7: [4, 3], 8: [4, 4] }[keys.length] || [];
   const grid = $('ingredientGrid'); grid.replaceChildren();
-  entries.forEach((entry, index) => {
-    const key = ingredientFor(entry.kind), item = ingredients[key];
-    const card = document.createElement('article'); card.className = 'ingredient-card'; card.dataset.ingredient = key;
-    const img = document.createElement('img'); img.src = item.art; img.alt = item.name;
-    const title = document.createElement('h3'); title.textContent = `${index + 1}. ${item.name}`;
-    const source = document.createElement('p'); source.className = 'entry-source'; source.textContent = `${mediaKinds[entry.kind].label} 기록에서 생성`;
-    card.append(img, title, source); grid.append(card);
-  });
-  $('prepareButton').disabled = entries.length === 0;
-  $('ingredientSummary').textContent = entries.length ? `${entries.length}개 자동 생성 · ${describeIngredients(state.counts)}` : '노트에 기록을 하나 이상 추가해 주세요.';
+  grid.dataset.count = String(keys.length);
+  grid.setAttribute('aria-label', '등록 조건에 맞는 재료');
+  let offset = 0;
+  for (const rowSize of rowSizes) {
+    const row = document.createElement('div'); row.className = 'ingredient-row';
+    for (const key of keys.slice(offset, offset + rowSize)) {
+      const item = ingredients[key];
+      const card = document.createElement('article'); card.className = 'ingredient-card'; card.dataset.ingredient = key;
+      const artFrame = document.createElement('div'); artFrame.className = 'ingredient-art-frame';
+      const img = document.createElement('img'); img.src = item.art; img.alt = ''; img.loading = 'lazy';
+      artFrame.append(img);
+      const title = document.createElement('h3'); title.textContent = item.name;
+      const criterion = document.createElement('p'); criterion.className = 'ingredient-criterion'; criterion.textContent = item.criterion;
+      card.append(artFrame, title, criterion); row.append(card);
+    }
+    grid.append(row);
+    offset += rowSize;
+  }
+  $('prepareButton').disabled = keys.length === 0;
+  $('ingredientSummary').textContent = keys.length ? `등록 조건에 맞는 재료 ${keys.length}개가 생겼어요.` : '조건에 맞는 재료가 없어요. 노트에 기록을 더해 주세요.';
 }
 
-function currentIngredientKey() { return ingredientFor(state.order[state.processIndex]?.kind); }
-
 function renderProcess() {
-  const key = currentIngredientKey();
-  const item = ingredients[key];
-  $('processHeading').textContent = `${item.name} ${item.action}`;
-  const entry = state.order[state.processIndex];
-  $('processDescription').textContent = `${state.processIndex + 1}/${state.order.length} · ${mediaKinds[entry.kind].label} 기록에서 생긴 재료를 가공합니다.`;
-  $('processIngredient').src = item.art;
-  $('processIngredient').alt = item.name;
-  $('processTool').dataset.kind = key;
-  $('processStage').dataset.stage = String(state.processProgress);
-  $('processAction').textContent = item.button;
-  $('processStatus').textContent = item.instruction;
-  $('processNext').disabled = true;
-  $('processNext').textContent = state.processIndex === state.order.length - 1 ? '가마솥으로' : '다음 재료';
-  $('processPad').setAttribute('aria-label', item.instruction);
+  const remaining = state.processRemaining;
+  const lastPage = Math.max(0, remaining.length - 2);
+  state.processPage = Math.max(0, Math.min(state.processPage, lastPage));
+  const cards = remaining.slice(state.processPage, state.processPage + 2).map(({ key, index }) => {
+    const ingredient = ingredients[key];
+    const card = document.createElement('article');
+    card.className = 'process-card';
+    card.dataset.index = String(index);
+    const image = document.createElement('img');
+    image.className = 'process-card-image';
+    image.src = ingredient.art;
+    image.alt = '';
+    image.draggable = false;
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    image.setAttribute('aria-label', `${ingredient.name}을 가마솥에 넣기`);
+    const name = document.createElement('span');
+    name.className = 'process-card-name';
+    name.textContent = ingredient.name;
+    card.append(image, name);
+    return card;
+  });
+  $('processCards').replaceChildren(...cards);
+  $('processPrevious').hidden = remaining.length <= 2 || state.processPage === 0;
+  $('processNext').hidden = remaining.length <= 2 || state.processPage === lastPage;
+  $('processCount').textContent = `${state.order.length - remaining.length} / ${state.order.length} 재료 넣음`;
+  $('processBoil').hidden = remaining.length !== 0;
 }
 
 function sound(kind) {
@@ -371,83 +455,212 @@ function sound(kind) {
   } catch { /* Audio is optional when a browser blocks playback. */ }
 }
 
-function processAction() {
-  const key = currentIngredientKey();
-  if (!key) return;
-  const target = key === 'flower' ? 1 : 3;
-  if (state.processProgress >= target) return;
-  state.processProgress++;
-  $('processStage').dataset.stage = String(key === 'flower' ? 3 : state.processProgress);
-  $('processStage').classList.add('is-striking');
-  setTimeout(() => $('processStage').classList.remove('is-striking'), 220);
-  sound(ingredients[key].sound);
-  if (state.processProgress >= target) {
-    $('processStatus').textContent = `${ingredients[key].name} 가공 완료 · 가마솥에 넣을 준비가 됐어요.`;
-    $('processNext').disabled = false;
-    $('processAction').disabled = true;
-  } else {
-    $('processStatus').textContent = `${ingredients[key].name} ${state.processProgress} / ${target}`;
-  }
+function isOverProcessWater(x, y) {
+  const rect = $('processWater').getBoundingClientRect();
+  const dx = (x - rect.left - rect.width / 2) / (rect.width / 2);
+  const dy = (y - rect.top - rect.height / 2) / (rect.height / 2);
+  return dx * dx + dy * dy <= 1;
+}
+
+function addProcessIngredient(index) {
+  if (state.processBusy) return;
+  if (!state.processRemaining.some(candidate => candidate.index === index)) return;
+  const card = $('processCards').querySelector(`[data-index="${index}"]`);
+  if (!card) return;
+  state.processBusy = true;
+  card.classList.add('is-consumed');
+  const cauldron = $('processCauldron');
+  cauldron.classList.add('is-infusing');
+  sound('brew');
+  setTimeout(() => {
+    cauldron.classList.remove('is-infusing');
+    state.processRemaining = state.processRemaining.filter(candidate => candidate.index !== index);
+    state.processBusy = false;
+    renderProcess();
+  }, 1500);
+}
+
+function stopProcessDrag(event, cancel = false) {
+  if (!processDrag || processDrag.pointerId !== event.pointerId) return;
+  const { image, ghost, index } = processDrag;
+  ghost.remove();
+  image.classList.remove('is-dragging');
+  $('processCauldron').classList.remove('is-target');
+  processDrag = null;
+  if (!cancel && isOverProcessWater(event.clientX, event.clientY)) addProcessIngredient(index);
 }
 
 function setPotionColors(element, palette) {
   element.style.setProperty('--liquid', palette[0] || '#a18dac');
   element.style.setProperty('--liquid-2', palette[1] || palette[0] || '#ccb6b3');
-  element.style.setProperty('--liquid-3', palette[2] || palette[0] || '#9ba898');
+  element.style.setProperty('--liquid-3', palette[2] || palette[1] || palette[0] || '#9ba898');
+}
+
+function blendColor(from, to, fraction) {
+  const amount = Math.max(0, Math.min(1, fraction));
+  const channel = offset => Math.round(
+    parseInt(from.slice(offset, offset + 2), 16) * (1 - amount)
+    + parseInt(to.slice(offset, offset + 2), 16) * amount,
+  ).toString(16).padStart(2, '0');
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}
+
+function revealBrewColors() {
+  const palette = state.stirPalette;
+  const startingWater = ['#9AA6BE', '#A98C75', '#68758F'];
+  const count = palette.length;
+  const revealed = [0, 1, 2].map(slot => {
+    const index = Math.min(slot, count - 1);
+    return blendColor(startingWater[slot], palette[index] || startingWater[slot], state.traceProgress * count - index);
+  });
+  setPotionColors($('cauldron'), revealed);
 }
 
 function prepareBrew() {
-  state.stirDistance = 0; state.stirAngle = null; state.brewDone = false;
+  state.traceProgress = 0; state.tracePointerId = null; state.brewDone = false;
+  state.stirPalette = stirringEmotionPalette(state.entries);
+  state.palette = state.stirPalette;
   $('finishButton').disabled = true;
-  $('stirButton').disabled = false;
-  $('brewStatus').textContent = '손가락이나 마우스로 가마솥을 원형으로 저어주세요.';
+  $('finishButton').hidden = true;
+  $('brewStatus').textContent = '점선 소용돌이를 따라 드래그해 주세요.';
   $('cauldron').classList.remove('is-stirring');
-  setPotionColors($('cauldron'), state.palette);
-  renderSwatches($('brewPalette'), state.palette);
+  buildSpiralGuide();
   showScreen('brew');
+  renderTrace();
 }
 
 function completeStir() {
   if (state.brewDone) return;
   state.brewDone = true;
+  state.tracePointerId = null;
+  state.traceProgress = 1;
+  renderTrace();
   $('finishButton').disabled = false;
-  $('stirButton').disabled = true;
+  $('finishButton').hidden = false;
   $('cauldron').classList.add('is-stirring');
-  $('brewStatus').textContent = '빛깔과 재료가 하나로 어우러졌어요. 포션을 완성하세요.';
+  $('brewStatus').textContent = '소용돌이를 완성했어요. 포션을 완성하세요.';
   sound('brew');
 }
 
-function stirAngleFor(event) {
-  const rect = $('stirPad').getBoundingClientRect();
-  return Math.atan2(event.clientY - rect.top - rect.height / 2, event.clientX - rect.left - rect.width / 2);
+function buildSpiralGuide() {
+  const points = Array.from({ length: 181 }, (_, index) => {
+    const progress = index / 180;
+    const radius = 1 - progress * .88;
+    const angle = -.3 + progress * Math.PI * 3.5;
+    return `${index ? 'L' : 'M'}${(160 + 144 * radius * Math.cos(angle)).toFixed(2)} ${(40 + 32 * radius * Math.sin(angle)).toFixed(2)}`;
+  });
+  const path = points.join(' ');
+  for (const id of ['stirGuide', 'stirGlow', 'stirTrace']) $(id).setAttribute('d', path);
+}
+
+function renderTrace() {
+  const path = $('stirGuide');
+  const length = path.getTotalLength();
+  const covered = length * state.traceProgress;
+  for (const id of ['stirGlow', 'stirTrace']) $(id).style.strokeDasharray = `${covered} ${length + 1}`;
+  const tip = path.getPointAtLength(covered);
+  $('stirTip').setAttribute('cx', tip.x);
+  $('stirTip').setAttribute('cy', tip.y);
+  const percent = Math.round(state.traceProgress * 100);
+  $('stirPad').setAttribute('aria-valuenow', String(percent));
+  $('stirPad').setAttribute('aria-valuetext', `${percent}% 진행`);
+  revealBrewColors();
+}
+
+function tracePointOnScreen(length, rect = $('stirSvg').getBoundingClientRect()) {
+  const path = $('stirGuide');
+  const point = path.getPointAtLength(length);
+  return { x: rect.left + point.x / 320 * rect.width, y: rect.top + point.y / 80 * rect.height };
+}
+
+function distanceToTrace(event, length, rect) {
+  const point = tracePointOnScreen(length, rect);
+  return Math.hypot(event.clientX - point.x, event.clientY - point.y);
+}
+
+function stopTracing(event) {
+  if (state.tracePointerId !== event.pointerId) return;
+  state.tracePointerId = null;
+  if ($('stirPad').hasPointerCapture(event.pointerId)) $('stirPad').releasePointerCapture(event.pointerId);
+  if (!state.brewDone && state.traceProgress > 0) {
+    $('brewStatus').textContent = `젓기 ${Math.round(state.traceProgress * 100)}% · 빛나는 지점부터 다시 드래그해 주세요.`;
+  }
+}
+
+function traceMove(event) {
+  if (state.tracePointerId !== event.pointerId || state.brewDone) return;
+  const pot = $('cauldron').getBoundingClientRect();
+  if (event.clientX < pot.left || event.clientX > pot.right || event.clientY < pot.top || event.clientY > pot.bottom) {
+    stopTracing(event);
+    return;
+  }
+  const path = $('stirGuide');
+  const total = path.getTotalLength();
+  const current = total * state.traceProgress;
+  const limit = Math.min(total, current + Math.max(34, total * .09));
+  const svgRect = $('stirSvg').getBoundingClientRect();
+  let best = current;
+  let distance = distanceToTrace(event, current, svgRect);
+  for (let position = current + 2; position <= limit; position += 2) {
+    const candidate = distanceToTrace(event, position, svgRect);
+    if (candidate < distance) { best = position; distance = candidate; }
+  }
+  if (limit === total && distanceToTrace(event, total, svgRect) < distance) {
+    best = total;
+    distance = distanceToTrace(event, total, svgRect);
+  }
+  const threshold = Math.max(18, Math.min(27, svgRect.width * .075));
+  if (best > current && distance <= threshold) {
+    state.traceProgress = best / total;
+    renderTrace();
+    $('brewStatus').textContent = `젓기 ${Math.round(state.traceProgress * 100)}%`;
+    if (state.traceProgress >= .995) completeStir();
+  }
 }
 
 async function prepareResult() {
-  if (!state.brewDone) return;
+  if (!state.brewDone || resultTransitioning) return;
+  resultTransitioning = true;
+  $('finishButton').disabled = true;
   setPotionColors($('resultBottle'), state.palette);
   const record = readRecord();
-  const summary = { palette: state.palette, emotion: record.emotion, ingredients: { ...state.counts }, processing: state.order.map(entry => `${ingredientFor(entry.kind)}:${ingredients[ingredientFor(entry.kind)].action}`) };
+  const summary = { palette: state.palette, emotion: record.emotion, ingredients: { ...state.counts } };
   const initial = makeDefaultCopy(summary);
   $('potionTitle').value = initial.title;
   $('potionEffect').value = initial.effect;
   $('resultMeta').textContent = `${record.record_date} ${record.record_time} · ${record.emotion} · ${describeIngredients(state.counts)}`;
   $('saveError').textContent = '';
-  showScreen('result');
-  if (!$('aiConsent').checked) {
-    state.aiSource = 'fallback';
-    $('aiStatus').textContent = '기본 문구를 넣었습니다. 원하는 문구로 바꿀 수 있어요.';
+  state.aiSource = 'fallback';
+  $('aiStatus').textContent = '';
+  loadArt($('resultScreen'));
+  if (!Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    showScreen('result');
+    resultTransitioning = false;
     return;
   }
-  $('potionTitle').readOnly = $('potionEffect').readOnly = true;
-  $('savePotion').disabled = true;
-  $('aiStatus').textContent = 'AI가 이름과 효과를 생각하고 있어요…';
-  const result = await generatePotionCopy(summary);
-  $('potionTitle').value = result.title;
-  $('potionEffect').value = result.effect;
-  state.aiSource = result.source;
-  $('aiStatus').textContent = result.message;
-  $('potionTitle').readOnly = $('potionEffect').readOnly = false;
-  $('savePotion').disabled = false;
+  const pot = $('cauldron').getBoundingClientRect();
+  const x = pot.left + pot.width * .5;
+  const y = pot.top + pot.height * .18;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 4;
+  const glow = document.createElement('div');
+  glow.className = 'brew-result-glow';
+  glow.setAttribute('aria-hidden', 'true');
+  glow.style.setProperty('--glow-x', `${x}px`);
+  glow.style.setProperty('--glow-y', `${y}px`);
+  document.body.append(glow);
+  try {
+    await glow.animate([
+      { clipPath: `circle(0px at ${x}px ${y}px)` },
+      { clipPath: `circle(${radius}px at ${x}px ${y}px)` },
+    ], { duration: 520, easing: 'ease-out', fill: 'forwards' }).finished;
+    showScreen('result');
+    await glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-in', fill: 'forwards' }).finished;
+  } catch {
+    if (state.screen === 'brew') showScreen('result');
+  } finally {
+    glow.remove();
+    resultTransitioning = false;
+  }
 }
 
 async function saveCurrentPotion() {
@@ -506,6 +719,7 @@ async function openDetail(record) {
   $('detailEffect').textContent = `효과: ${record.effect}`;
   $('detailStory').textContent = record.story || '이날은 짧은 이야기를 남기지 않았어요.';
   $('detailIngredients').textContent = `재료: ${describeIngredients(record.ingredients || {})}`;
+  updateFavoriteButton(record);
   releaseDetailPhoto();
   const items = Array.isArray(record.record_items) ? record.record_items : [];
   $('detailStory').hidden = items.length > 0;
@@ -513,7 +727,7 @@ async function openDetail(record) {
     for (const [index, item] of items.entries()) {
       if (!mediaKinds[item.kind]) continue;
       const card = document.createElement('section'); card.className = 'detail-entry';
-      const heading = document.createElement('h4'); heading.textContent = `${index + 1}. ${mediaKinds[item.kind].label} · ${ingredients[ingredientFor(item.kind)].name}`;
+      const heading = document.createElement('h4'); heading.textContent = `${index + 1}. ${mediaKinds[item.kind].label}`;
       const meta = document.createElement('p'); meta.textContent = [item.date || record.record_date, item.time, item.mood, item.weather, item.companions && `함께한 사람: ${item.companions}`].filter(Boolean).join(' · ');
       card.append(heading, meta);
       if (item.story) { const story = document.createElement('p'); story.textContent = item.story; card.append(story); }
@@ -539,11 +753,16 @@ async function openDetail(record) {
           if (state.selectedPotion !== record) { if (url) URL.revokeObjectURL(url); return; }
           if (url) {
             state.detailUrls.push(url);
-            const media = document.createElement(item.kind === 'photo' ? 'img' : 'audio');
+            const media = ['photo', 'video', 'voice', 'music'].includes(item.kind) ? document.createElement(item.kind === 'photo' ? 'img' : item.kind === 'video' ? 'video' : 'audio') : document.createElement('a');
             media.src = url;
             if (item.kind === 'photo') media.alt = item.name || '기록 사진';
+            else if (item.kind === 'file') { media.href = url; media.download = item.name || '첨부 파일'; media.textContent = `${item.name || '첨부 파일'} 내려받기`; }
             else media.controls = true;
             card.append(media);
+            if (item.kind !== 'file') {
+              const download = document.createElement('a'); download.href = url; download.download = item.name || '첨부 파일';
+              download.textContent = '첨부 파일 내려받기'; card.append(download);
+            }
           }
         } catch (error) { showToast(error.message); }
       }
@@ -559,6 +778,14 @@ async function openDetail(record) {
   } catch (error) { showToast(error.message); }
   $('potionDetail').dataset.ready = 'true';
   if (window.matchMedia('(max-width: 700px)').matches) $('potionDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateFavoriteButton(record) {
+  const favorite = !!record.is_favorite;
+  const button = $('detailFavorite');
+  button.setAttribute('aria-pressed', String(favorite));
+  button.querySelector('img').src = favorite ? '/candlelit/cabinet-star-gold.webp' : '/candlelit/cabinet-star-silver.webp';
+  button.querySelector('span').textContent = favorite ? '즐겨찾기 해제' : '즐겨찾기';
 }
 
 async function refreshAccount() {
@@ -582,7 +809,8 @@ async function refreshAccount() {
   $('signInButton').hidden = storeMode !== 'cloud' || !!state.user;
   $('signOutButton').hidden = storeMode !== 'cloud' || !state.user;
   $('deleteAccountButton').hidden = storeMode === 'unconfigured' || (storeMode === 'cloud' && !state.user);
-  $('homeNav').hidden = state.screen === 'home' || state.screen === 'registration';
+  $('homeNav').hidden = state.screen === 'home' || state.screen === 'registration' || state.screen === 'journal' || state.screen === 'ingredients' || state.screen === 'process' || state.screen === 'cabinet';
+  $('accountButton').hidden = state.screen === 'home' || state.screen === 'journal' || state.screen === 'ingredients' || state.screen === 'process' || state.screen === 'cabinet';
   $('deleteAccountButton').textContent = storeMode === 'demo' ? '모든 기록 삭제' : '계정과 모든 기록 삭제';
   $('accountButton').textContent = storeMode !== 'cloud' ? '설정' : state.user ? '내 계정' : '계정';
   $('accountHeading').textContent = storeMode === 'cloud' ? '공방 계정' : '공방 설정';
@@ -597,6 +825,7 @@ function openAccount() { refreshAccount().then(() => $('accountDialog').showModa
 function bindEvents() {
   $('homeNav').addEventListener('click', () => { if (leavingDraft()) showScreen(state.profile ? 'home' : 'registration'); });
   $('viewCabinetButton').addEventListener('click', openCabinet);
+  $('mailboxButton').addEventListener('click', showMailboxToast);
   $('cabinetHomeButton').addEventListener('click', () => showScreen('home'));
   $('startButton').addEventListener('click', newPotion);
   $('cauldronJournalButton').addEventListener('click', newPotion);
@@ -635,109 +864,133 @@ function bindEvents() {
   });
   $('soundToggle').textContent = state.soundOn ? '소리 켜짐' : '소리 꺼짐';
   $('soundToggle').setAttribute('aria-pressed', String(state.soundOn));
-  $('photoInput').addEventListener('change', event => { const file = event.target.files[0]; event.target.value = ''; choosePhoto(file); });
+  $('photoInput').addEventListener('change', event => { const file = event.target.files[0]; event.target.value = ''; chooseAttachment(file); });
+  $('photoPreview').addEventListener('error', () => {
+    $('photoPreview').hidden = true;
+  });
   const dropZone = $('photoDropZone');
   for (const name of ['dragenter', 'dragover']) dropZone.addEventListener(name, event => { event.preventDefault(); dropZone.classList.add('dragover'); });
   for (const name of ['dragleave', 'drop']) dropZone.addEventListener(name, event => { event.preventDefault(); dropZone.classList.remove('dragover'); });
-  dropZone.addEventListener('drop', event => { if (event.dataTransfer.files[0]) choosePhoto(event.dataTransfer.files[0]); });
-  $('sampleButton').addEventListener('click', async () => {
-    try { const blob = await (await fetch('/candlelit/front.webp')).blob(); await choosePhoto(new File([blob], '공방의 밤.webp', { type: 'image/webp' })); }
-    catch { $('photoError').textContent = '샘플 사진을 읽지 못했어요.'; }
-  });
-  for (const id of ['recordDate', 'recordTime', 'recordStory', 'recordWeather', 'recordCompanions', 'entryUrl', 'entryLat', 'entryLon']) $(id).addEventListener('input', () => { state.dirty = true; $('entryError').textContent = ''; });
-  document.querySelectorAll('input[name="emotion"]').forEach(input => input.addEventListener('change', () => { state.dirty = true; }));
-  $('entryKind').addEventListener('change', updateEntryFields);
-  $('entryFile').addEventListener('change', event => {
-    const file = event.target.files[0];
-    if (!file) return;
-    if (!file.type.startsWith('audio/') || file.size > 10 * 1024 * 1024) {
-      $('photoError').textContent = '10MB 이하의 소리 파일을 골라주세요.'; event.target.value = ''; return;
-    }
-    state.currentAudioBlob = file; state.currentAudioName = file.name; state.dirty = true;
-    $('entrySelectedFile').textContent = file.name; $('entrySelectedFile').hidden = false;
-    $('photoError').textContent = '';
-  });
-  $('entryUseLocation').addEventListener('click', () => {
-    if (!navigator.geolocation) { $('entryError').textContent = '이 브라우저에서는 위치를 읽을 수 없어요. 좌표를 직접 입력해 주세요.'; return; }
-    navigator.geolocation.getCurrentPosition(position => {
-      $('entryLat').value = String(position.coords.latitude.toFixed(6));
-      $('entryLon').value = String(position.coords.longitude.toFixed(6));
-      $('entryError').textContent = '';
-    }, () => { $('entryError').textContent = '위치를 읽지 못했어요. 좌표를 직접 입력할 수 있어요.'; });
-  });
-  $('bookBack').addEventListener('click', async () => {
+  dropZone.addEventListener('drop', event => { if (event.dataTransfer.files[0]) chooseAttachment(event.dataTransfer.files[0]); });
+  for (const id of ['recordDate', 'recordTime', 'recordStory', 'recordWeather', 'recordCompanions']) $(id).addEventListener('input', () => { state.dirty = true; $('entryError').textContent = ''; });
+  $('emotionGrid').addEventListener('change', () => { state.dirty = true; renderEmotionScale(); });
+  $('emotionIntensity').addEventListener('input', () => { state.dirty = true; renderEmotionScale(); });
+  $('bookBack').addEventListener('click', () => {
     if (window.matchMedia('(max-width:700px)').matches && $('book').dataset.page === '2') { setBookPage(1); return; }
     if (state.entryIndex > 0) {
       if ((state.entryIndex < state.entries.length || editorHasContent()) && !commitEntry()) return;
-      await turnToEntry(state.entryIndex - 1);
-    } else if (leavingDraft()) showScreen('home');
+      turnToEntry(state.entryIndex - 1);
+    }
   });
-  $('bookNext').addEventListener('click', async () => {
+  $('bookNext').addEventListener('click', () => {
     if (window.matchMedia('(max-width:700px)').matches && $('book').dataset.page === '1') {
-      setBookPage(2); $('journalHeading').scrollIntoView({ block: 'start' }); return;
+      setBookPage(2); return;
     }
     if (!commitEntry()) return;
-    if (state.entryIndex >= 7) { $('entryError').textContent = '한 병에는 기록을 8개까지 담을 수 있어요.'; return; }
-    await turnToEntry(state.entryIndex + 1);
+    state.pageCount = Math.max(state.pageCount, state.entryIndex + 2);
+    turnToEntry(state.entryIndex + 1);
   });
-  $('finishJournalButton').addEventListener('click', () => {
+  $('finishJournalButton').addEventListener('click', async () => {
     if (!(state.entryIndex === state.entries.length && state.entries.length && !editorHasContent()) && !commitEntry()) return;
-    renderIngredients(); showScreen('ingredients');
-  });
-  $('deleteJournalEntryButton').addEventListener('click', () => {
-    if (state.entryIndex >= state.entries.length || !window.confirm('이 기록 항목을 삭제할까요?')) return;
-    state.entries.splice(state.entryIndex, 1);
-    state.dirty = true;
-    loadEntry(Math.min(state.entryIndex, state.entries.length));
-    setBookPage(1);
+    $('finishJournalButton').disabled = true;
+    try {
+      const previousRecords = await listPotions(state.user);
+      state.materialKeys = matchedIngredientKeys(getEntries(), previousRecords);
+      state.counts = Object.fromEntries(state.materialKeys.map(key => [key, 1]));
+      renderIngredients(); showScreen('ingredients');
+    } catch (error) {
+      console.error('재료 조건을 확인하지 못했습니다.', error);
+      $('entryError').textContent = '이전 기록을 불러오지 못해 재료를 확인할 수 없어요. 다시 시도해 주세요.';
+    } finally { $('finishJournalButton').disabled = false; }
   });
   $('ingredientsBack').addEventListener('click', () => { showScreen('journal'); setBookPage(2); });
   window.addEventListener('resize', () => { if (state.screen === 'journal') setBookPage(Number($('book').dataset.page || 1)); });
   $('prepareButton').addEventListener('click', () => {
-    state.order = getEntries();
-    state.processIndex = 0; state.processProgress = 0;
-    $('processAction').disabled = false; renderProcess(); showScreen('process');
+    state.order = [...state.materialKeys];
+    state.processRemaining = state.order.map((key, index) => ({ key, index }));
+    state.processPage = 0; state.processBusy = false;
+    $('processCauldron').style.removeProperty('--liquid');
+    $('processCauldron').style.removeProperty('--liquid-2');
+    $('processCauldron').style.removeProperty('--liquid-3');
+    renderProcess(); showScreen('process');
   });
-  $('processAction').addEventListener('click', processAction);
-  $('processNext').addEventListener('click', () => {
-    if (state.processIndex < state.order.length - 1) {
-      state.processIndex++; state.processProgress = 0; $('processAction').disabled = false; renderProcess();
-    } else prepareBrew();
+  $('processPrevious').addEventListener('click', () => { state.processPage--; renderProcess(); });
+  $('processNext').addEventListener('click', () => { state.processPage++; renderProcess(); });
+  $('processBoil').addEventListener('click', () => { if (!state.processRemaining.length && !state.processBusy) prepareBrew(); });
+  const processCards = $('processCards');
+  processCards.addEventListener('pointerdown', event => {
+    const image = event.target.closest('.process-card-image');
+    if (!image || processDrag || state.processBusy || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
+    const ghost = document.createElement('img');
+    ghost.className = 'process-drag-image';
+    ghost.src = image.src;
+    ghost.alt = '';
+    ghost.style.left = `${event.clientX}px`;
+    ghost.style.top = `${event.clientY}px`;
+    document.body.append(ghost);
+    image.classList.add('is-dragging');
+    image.setPointerCapture(event.pointerId);
+    processDrag = { image, ghost, pointerId: event.pointerId, index: Number(image.closest('.process-card').dataset.index) };
   });
-  const processPad = $('processPad');
-  processPad.addEventListener('pointerdown', event => {
-    processPad.setPointerCapture(event.pointerId);
-    const key = currentIngredientKey();
-    if (key === 'berry' || key === 'feather') processAction();
-    if (key === 'leaf') processPad.dataset.startX = String(event.clientX);
-    if (key === 'flower') flowerTimer = setTimeout(processAction, 620);
+  window.addEventListener('pointermove', event => {
+    if (!processDrag || processDrag.pointerId !== event.pointerId) return;
+    processDrag.ghost.style.left = `${event.clientX}px`;
+    processDrag.ghost.style.top = `${event.clientY}px`;
+    $('processCauldron').classList.toggle('is-target', isOverProcessWater(event.clientX, event.clientY));
   });
-  processPad.addEventListener('pointerup', event => {
-    clearTimeout(flowerTimer);
-    if (currentIngredientKey() === 'leaf' && Math.abs(event.clientX - Number(processPad.dataset.startX)) > 45) processAction();
+  window.addEventListener('pointerup', event => stopProcessDrag(event));
+  window.addEventListener('pointercancel', event => stopProcessDrag(event, true));
+  processCards.addEventListener('keydown', event => {
+    if ((event.key !== 'Enter' && event.key !== ' ') || !event.target.matches('.process-card-image')) return;
+    event.preventDefault();
+    addProcessIngredient(Number(event.target.closest('.process-card').dataset.index));
   });
-  processPad.addEventListener('pointercancel', () => clearTimeout(flowerTimer));
-  processPad.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); processAction(); } });
   const stirPad = $('stirPad');
-  stirPad.addEventListener('pointerdown', event => { if (state.brewDone) return; stirPad.setPointerCapture(event.pointerId); state.stirAngle = stirAngleFor(event); });
-  stirPad.addEventListener('pointermove', event => {
-    if (!stirPad.hasPointerCapture(event.pointerId) || state.brewDone) return;
-    const angle = stirAngleFor(event);
-    let change = angle - state.stirAngle;
-    if (change > Math.PI) change -= 2 * Math.PI;
-    if (change < -Math.PI) change += 2 * Math.PI;
-    if (Math.abs(change) < 1.2) state.stirDistance += Math.abs(change);
-    state.stirAngle = angle;
-    $('stirSpoon').style.transform = `rotate(${Math.round(angle * 180 / Math.PI)}deg)`;
-    $('brewStatus').textContent = `젓기 ${Math.min(100, Math.round(state.stirDistance / (2 * Math.PI) * 100))}%`;
-    if (state.stirDistance >= 2 * Math.PI) completeStir();
+  stirPad.addEventListener('pointerdown', event => {
+    if (state.brewDone || state.tracePointerId !== null) return;
+    const length = $('stirGuide').getTotalLength() * state.traceProgress;
+    const svgRect = $('stirSvg').getBoundingClientRect();
+    const threshold = Math.max(22, Math.min(32, svgRect.width * .08));
+    if (distanceToTrace(event, length, svgRect) > threshold) {
+      $('brewStatus').textContent = '빛나는 지점에서 시작해 점선을 따라 드래그해 주세요.';
+      return;
+    }
+    state.tracePointerId = event.pointerId;
+    stirPad.setPointerCapture(event.pointerId);
+    event.preventDefault();
   });
-  stirPad.addEventListener('pointerup', () => { state.stirAngle = null; });
-  stirPad.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); completeStir(); } });
-  $('stirButton').addEventListener('click', completeStir);
+  stirPad.addEventListener('pointermove', traceMove);
+  stirPad.addEventListener('pointerup', stopTracing);
+  stirPad.addEventListener('pointercancel', stopTracing);
+  stirPad.addEventListener('keydown', event => {
+    if (!['ArrowRight', 'ArrowUp', 'Enter', ' '].includes(event.key) || state.brewDone) return;
+    event.preventDefault();
+    state.traceProgress = Math.min(1, state.traceProgress + .05);
+    renderTrace();
+    $('brewStatus').textContent = `젓기 ${Math.round(state.traceProgress * 100)}%`;
+    if (state.traceProgress >= 1) completeStir();
+  });
   $('finishButton').addEventListener('click', prepareResult);
   $('savePotion').addEventListener('click', saveCurrentPotion);
   $('closeDetail').addEventListener('click', () => { state.selectedPotion = null; $('potionDetail').hidden = true; releaseDetailPhoto(); });
+  $('detailFavorite').addEventListener('click', async () => {
+    const record = state.selectedPotion;
+    if (!record) return;
+    const button = $('detailFavorite');
+    button.disabled = true;
+    try {
+      const saved = await setPotionFavorite(record, !record.is_favorite, state.user);
+      record.is_favorite = saved.is_favorite;
+      updateFavoriteButton(record);
+      getPotionCabinet().setPotions(state.potions, { focusDate: record.record_date });
+      showToast(record.is_favorite ? '즐겨찾기에 추가했어요.' : '즐겨찾기를 해제했어요.');
+    } catch (error) {
+      showToast(error.message || '즐겨찾기를 바꾸지 못했어요.');
+    } finally {
+      button.disabled = false;
+    }
+  });
   $('deletePotion').addEventListener('click', async () => {
     if (!state.selectedPotion || !window.confirm('이 포션과 첨부 파일을 삭제할까요?')) return;
     try { await removePotion(state.selectedPotion); state.selectedPotion = null; $('potionDetail').hidden = true; releaseDetailPhoto(); state.potions = await listPotions(state.user); getPotionCabinet().setPotions(state.potions); showToast('포션을 삭제했습니다.'); }
@@ -750,6 +1003,7 @@ function bindEvents() {
   });
 }
 
+renderEmotions();
 bindEvents();
 refreshAccount();
 
@@ -760,6 +1014,7 @@ if (window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preferenc
   let cursorY = 0;
   document.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    if (state.screen === 'home') { cursorLight.hidden = true; return; }
     cursorX = event.clientX;
     cursorY = event.clientY;
     cursorLight.hidden = false;

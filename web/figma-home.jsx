@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { ShaderEffect } from '@figma/expressive-components';
@@ -16,6 +16,13 @@ const decoration = [
 
 function HomeScene({ section }) {
   const [size, setSize] = useState(() => ({ width: section.clientWidth, height: section.clientHeight }));
+  const [residue, setResidue] = useState(() => section.dataset.homeResidue || '');
+
+  useEffect(() => {
+    const updateResidue = event => setResidue(event.detail || '');
+    section.addEventListener('home-residue-change', updateResidue);
+    return () => section.removeEventListener('home-residue-change', updateResidue);
+  }, [section]);
 
   useLayoutEffect(() => {
     const observer = new ResizeObserver(() => {
@@ -30,7 +37,10 @@ function HomeScene({ section }) {
       <div className="figma-home-scene">
         <img className="figma-home-workshop" src="/candlelit/workshop.webp" alt="" />
         <div className="figma-home-shade" />
-        <img className="figma-home-interior" src="/figma-home/cauldron-interior.svg" alt="" />
+        <div className="figma-home-interior-wrap">
+          <img className="figma-home-interior" src="/figma-home/cauldron-interior.svg" alt="" />
+          {residue && <div className="figma-home-residue" style={{ '--residue-color': residue }} />}
+        </div>
         <img className="figma-home-cauldron" src="/candlelit/cauldron.webp" alt="" />
         <img className="figma-home-counter" src="/candlelit/counter.webp" alt="" />
       </div>

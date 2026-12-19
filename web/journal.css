@@ -8,14 +8,8 @@
 .journal-story-label{flex:1}
 .journal-story-label textarea{min-height:190px;flex:1}
 .journal-story-label small{font-size:11px;font-weight:400;color:#846747}
-.journal-options{width:min(100% - 20px,650px);margin:18px auto 0;padding:24px 45px 30px;background:url('/candlelit/note-square.webp') center/100% 100%;color:#5a422f}
-.journal-scroll-hint{display:none}
-.journal-options .palette-preview{margin:8px 0}
 .book-controls{flex-wrap:wrap}
 .book-controls #finishJournalButton{min-width:180px}
-.book{perspective:1200px}
-.book.is-turning #bookPageTwo{animation:journal-page-turn .26s ease-in forwards;transform-origin:left center}
-@keyframes journal-page-turn{to{transform:rotateY(-72deg);opacity:.24}}
 .ingredient-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .ingredient-card .entry-source{font-size:12px;line-height:1.5;min-height:2.4em}
 .detail-entries{display:grid;gap:12px;margin:16px 0}
@@ -25,10 +19,16 @@
 .detail-entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;line-height:1.6}
 .detail-entry img{max-width:100%;max-height:240px;object-fit:contain}
 .detail-entry audio{display:block;max-width:100%;margin:8px 0}
+.detail-entry video{display:block;max-width:100%;max-height:240px;margin:8px 0}
 .detail-entry iframe{width:100%;height:220px;border:1px solid #a88d69;margin:8px 0}
 .detail-entry a{color:#71482e;overflow-wrap:anywhere}
 .process-tool[data-kind="feather"]{left:58%;top:5%;width:16px;height:62%;border:2px solid #6c553f;border-radius:60% 8% 70% 8%;background:linear-gradient(90deg,#735a41,#d6b987 45%,#554335);transform:rotate(25deg)}
 .process-stage.is-striking .process-tool[data-kind="feather"]{transform:rotate(-13deg) translateY(14px)}
+.emotion-strength{display:block;margin:10px 0 16px;color:#684d33;font-size:13px;font-weight:600}
+.emotion-strength input{display:block;width:100%;margin:9px 0 5px;accent-color:#79563d;touch-action:auto}
+.emotion-scale{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:11px;font-weight:400;text-align:center;color:#765a3d}
+.emotion-scale span.active{font-weight:700;color:#3c2e27}
+.upload-field [hidden]{display:none!important}
 @media(max-width:700px){
   .ingredient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ingredient-card{min-height:210px}
@@ -37,12 +37,8 @@
   #bookPageOne .page-content,#bookPageTwo .page-content{position:absolute;top:6%;bottom:9%;left:11%;right:10%;overflow-y:auto;padding:0 3px 12px}
   .book .upload-field{height:115px}
   #bookPageOne .emotion-picker{margin:10px 0 8px}
-  .journal-scroll-hint{display:block;margin:8px auto 0;text-align:center;color:#dec397;font-size:12px}
-  .journal-options{padding:20px 24px}
   .book-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;width:min(100%,390px);margin:20px auto 0}
   .book-controls .sprite-button{min-width:0;padding:8px 5px;font-size:13px}
-  .book-controls span{font-size:12px;white-space:nowrap}
   .book-controls #finishJournalButton{grid-column:1/-1;justify-self:center}
   .book-controls #finishJournalButton{width:min(100%,280px)}
-  .book-controls #deleteJournalEntryButton{grid-column:1/-1;justify-self:center}
 }

@@ -1,22 +1,12 @@
 export const mediaKinds = {
-  photo: { label: '사진', ingredient: 'flower' },
-  video: { label: '동영상 링크', ingredient: 'flower' },
-  voice: { label: '음성', ingredient: 'berry' },
-  music: { label: '음악', ingredient: 'berry' },
-  location: { label: '위치', ingredient: 'leaf' },
-  text: { label: '글', ingredient: 'feather' },
+  photo: { label: '사진' },
+  video: { label: '동영상' },
+  voice: { label: '음성' },
+  music: { label: '음악' },
+  location: { label: '위치' },
+  text: { label: '글' },
+  file: { label: '기타 파일' },
 };
-
-export function ingredientFor(kind) { return mediaKinds[kind]?.ingredient || null; }
-
-export function ingredientCounts(entries) {
-  const counts = { berry: 0, leaf: 0, flower: 0, feather: 0 };
-  for (const entry of entries) {
-    const ingredient = ingredientFor(entry.kind);
-    if (ingredient) counts[ingredient]++;
-  }
-  return counts;
-}
 
 export function usableUrl(value) {
   try {
