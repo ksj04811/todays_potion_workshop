@@ -25,7 +25,6 @@
 .registration-snow img:nth-child(2){opacity:.45;animation-delay:-4s;animation-direction:alternate-reverse}
 .registration-snow img:nth-child(3){opacity:.72;animation-delay:-8s}
 @keyframes snow-drift{from{transform:translateY(-1.2%);opacity:.35}to{transform:translateY(1.5%);opacity:.75}}
-.cursor-light{position:fixed;left:0;top:0;width:202px;height:202px;z-index:90;pointer-events:none;will-change:transform;mix-blend-mode:screen}
 
 .workshop-home .home-content{top:5%}
 .workshop-home .home-content h1{color:var(--home-accent,#c8e4e3)}
@@ -38,7 +37,7 @@
 .workshop-journal-link img{width:58px;height:58px}
 .workshop-home .journal-entry{bottom:clamp(70px,10vw,125px)}
 
-/* Keep the original Candlelit border visible. Both pointer states use the cursor light's gold. */
+/* Keep the original Candlelit border visible on hover and press. */
 .sprite-button:hover:not(:disabled),.sprite-button:active:not(:disabled){box-shadow:none}
 .sprite-button:disabled{opacity:1}
 
@@ -48,11 +47,6 @@
 #journalScreen>.book-controls{grid-column:2;width:min(100%,600px);margin:6px 0 0;align-self:center;flex-wrap:nowrap;gap:9px}
 #journalScreen>.book-controls .sprite-button{min-width:0;white-space:nowrap;padding-inline:16px}
 #journalScreen>.book-controls #finishJournalButton{min-width:170px}
-
-#resultScreen{display:grid;grid-template-columns:210px 500px;justify-content:center;column-gap:80px;align-content:start}
-#resultScreen>.scene-intro{grid-column:1/-1;margin-bottom:95px}
-#resultBottle{grid-column:1;width:210px;margin:0;align-self:start;transform:translateY(-17px)}
-#resultScreen>.result-paper{grid-column:2;width:500px;min-height:399px;align-self:end;margin:0;padding:27px 34px}
 
 .detail-paper{height:680px;padding:0;background-color:transparent;background-image:url('/candlelit/book-right.webp');background-size:100% 100%;background-position:center;box-shadow:none;overflow:hidden}
 .detail-scroll{position:absolute;left:12%;right:10%;top:8%;bottom:14%;overflow-y:auto;padding:0 5px 20px 0;scrollbar-color:#a88d66 transparent}
@@ -82,10 +76,6 @@
   #journalScreen>.book{width:min(100%,390px)}
   #journalScreen>.book-controls{display:grid;width:min(100%,390px);margin:20px auto 0;gap:8px}
   #journalScreen>.book-controls .sprite-button{padding:8px 5px;font-size:13px}
-  #resultScreen{display:block}
-  #resultScreen>.scene-intro{margin-bottom:20px}
-  #resultBottle{width:min(210px,52vw);margin:15px auto;transform:none}
-  #resultScreen>.result-paper{width:min(100%,500px);min-height:0;margin:auto;padding:23px}
   .detail-scroll{left:12%;right:10%;top:9%;bottom:12%}
 }
 @media(prefers-reduced-motion:reduce){.registration-snow img{animation:none;opacity:.55}}

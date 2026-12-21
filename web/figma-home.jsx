@@ -1,11 +1,8 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { ShaderEffect } from '@figma/expressive-components';
-import { setup, render, manifest } from './figma-home-shader.ts';
 import './figma-home.css';
 
-const homeShader = [{ setup, render, manifest, params: {} }];
 const decoration = [
   ['fog', 'journal-fog.svg'],
   ['amber', 'journal-amber.svg'],
@@ -15,7 +12,6 @@ const decoration = [
 ];
 
 function HomeScene({ section }) {
-  const [size, setSize] = useState(() => ({ width: section.clientWidth, height: section.clientHeight }));
   const [residue, setResidue] = useState(() => section.dataset.homeResidue || '');
 
   useEffect(() => {
@@ -24,27 +20,17 @@ function HomeScene({ section }) {
     return () => section.removeEventListener('home-residue-change', updateResidue);
   }, [section]);
 
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver(() => {
-      setSize({ width: section.clientWidth, height: section.clientHeight });
-    });
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, [section]);
-
   return (
-    <ShaderEffect className="figma-home-canvas" width={size.width} height={size.height} shaders={homeShader}>
-      <div className="figma-home-scene">
-        <img className="figma-home-workshop" src="/candlelit/workshop.webp" alt="" />
-        <div className="figma-home-shade" />
-        <div className="figma-home-interior-wrap">
-          <img className="figma-home-interior" src="/figma-home/cauldron-interior.svg" alt="" />
-          {residue && <div className="figma-home-residue" style={{ '--residue-color': residue }} />}
-        </div>
-        <img className="figma-home-cauldron" src="/candlelit/cauldron.webp" alt="" />
-        <img className="figma-home-counter" src="/candlelit/counter.webp" alt="" />
+    <div className="figma-home-scene">
+      <img className="figma-home-workshop" src="/candlelit/workshop.webp" alt="" />
+      <div className="figma-home-shade" />
+      <div className="figma-home-interior-wrap">
+        <img className="figma-home-interior" src="/figma-home/cauldron-interior.svg" alt="" />
+        {residue && <div className="figma-home-residue" style={{ '--residue-color': residue }} />}
       </div>
-    </ShaderEffect>
+      <img className="figma-home-cauldron" src="/candlelit/cauldron.webp" alt="" />
+      <img className="figma-home-counter" src="/candlelit/counter.webp" alt="" />
+    </div>
   );
 }
 

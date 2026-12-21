@@ -24,7 +24,7 @@ test('문장 길이와 문장 부호, 감정 강도의 경계값을 적용한다
 
 test('긍정·부정·중립 감정으로 어두움, 균형, 따뜻함을 판정한다', () => {
   assert.deepEqual(matchedIngredientKeys([page({ mood: '두려움' }), page({ mood: '슬픔' })], [], today), ['wolfsbane']);
-  assert.deepEqual(matchedIngredientKeys([page({ mood: '기쁨' }), page({ mood: '애정·유대' })], [], today), ['moonstone']);
+  assert.deepEqual(matchedIngredientKeys([page({ mood: '기쁨' }), page({ mood: '애정' })], [], today), ['moonstone']);
   assert.deepEqual(matchedIngredientKeys([page(), page()], [], today), ['amber']);
 });
 

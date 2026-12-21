@@ -1,6 +1,5 @@
 /* Figma 34:48: 1440 × 900 workshop scene. Percentages keep its layers aligned as the viewport changes. */
 .figma-home-host{position:absolute;inset:0;z-index:0;overflow:hidden}
-.figma-home-canvas{display:block;width:100%;height:100%}
 .figma-home-scene{position:relative;width:100%;height:100%;overflow:hidden;background:#24232c}
 .figma-home-workshop,.figma-home-shade{position:absolute;inset:0;width:100%;height:100%}
 .figma-home-workshop{object-fit:cover;object-position:center}

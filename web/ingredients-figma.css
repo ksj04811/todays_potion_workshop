@@ -21,7 +21,7 @@
 #ingredientsScreen>.screen-actions #prepareButton{width:150px}
 #ingredientsScreen>.figma-ingredients-host{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 #ingredientsScreen.figma-ingredients-mounted::before{display:none}
-.figma-ingredients-canvas,.figma-ingredients-scene{display:block;width:100%;height:100%}
+.figma-ingredients-scene{display:block;width:100%;height:100%}
 .figma-ingredients-scene{position:relative;background:#302620}
 .figma-ingredients-scene img,.figma-ingredients-shade{position:absolute;inset:0;width:100%;height:100%}
 .figma-ingredients-scene img{object-fit:cover;object-position:center}

@@ -1,0 +1,110 @@
+/* Keep the calendar in one layout slot; only its horizontal transform changes. */
+@media (min-width: 1150px) {
+  #cabinetScreen:is([data-cabinet-view="calendar"], [data-cabinet-view="potion"]) {
+    --cabinet-width: min(625px, max(150px, calc((100dvh - 175px) * 557.6 / 584.824)), calc(100vw - 576px));
+    --calendar-top: clamp(72px, 17dvh, 160px);
+    --detail-top: clamp(72px, 14dvh, 155px);
+    display: grid;
+    grid-template-columns: var(--cabinet-width) minmax(0, 500px);
+    column-gap: 28px;
+    align-content: start;
+    align-items: start;
+    justify-content: center;
+    padding: var(--detail-top) 24px 12px;
+  }
+
+  #cabinetScreen:is([data-cabinet-view="calendar"], [data-cabinet-view="potion"]) > .potion-cabinet {
+    grid-column: 1;
+    grid-row: 1;
+    width: var(--cabinet-width);
+    margin: calc(var(--calendar-top) - var(--detail-top)) 0 0;
+    transition: transform 480ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  #cabinetScreen[data-cabinet-view="calendar"] > .potion-cabinet {
+    transform: translateX(264px);
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] > .potion-cabinet {
+    transform: translateX(0);
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"][data-cabinet-motion="closing"] > .potion-cabinet {
+    transform: translateX(264px);
+  }
+
+  #cabinetScreen:is([data-cabinet-view="calendar"], [data-cabinet-view="potion"]) > .cabinet-detail {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    transition: opacity 380ms ease, transform 480ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] > .cabinet-detail {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"][data-cabinet-motion="closing"] > .cabinet-detail {
+    opacity: 0;
+    transform: translateX(18px);
+    pointer-events: none;
+  }
+
+  #cabinetScreen[data-cabinet-view="calendar"][data-cabinet-motion="opening"] > .cabinet-detail {
+    display: flex;
+    height: min(650px, calc(100dvh - var(--detail-top) - 12px));
+    gap: 8px;
+    opacity: 0;
+    transform: translateX(18px);
+    pointer-events: none;
+  }
+
+  #cabinetScreen > .scene-intro {
+    left: 50%;
+    width: min(720px, calc(100% - 32px));
+    transform: translateX(-50%);
+  }
+
+  #cabinetScreen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: #100b12a1;
+    opacity: 0;
+    transition: opacity 480ms ease;
+  }
+
+  #cabinetScreen[data-detail-open="true"]::after {
+    opacity: 1;
+  }
+
+  #cabinetScreen .figma-cabinet-backdrop > img {
+    transition: transform 480ms ease;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .figma-cabinet-backdrop > img {
+    transform: translateX(-8px);
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"][data-cabinet-motion="closing"] .figma-cabinet-backdrop > img {
+    transform: translateX(0);
+  }
+
+  #cabinetScreen > .cabinet-home-action {
+    opacity: 1;
+    transition: opacity 180ms ease;
+  }
+
+  #cabinetScreen[data-cabinet-motion] > .cabinet-home-action {
+    opacity: 0;
+    transition: none;
+    pointer-events: none;
+  }
+
+  #cabinetScreen #detailBottle {
+    transition: opacity 260ms ease;
+  }
+}

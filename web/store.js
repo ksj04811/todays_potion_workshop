@@ -2,13 +2,14 @@ import { createClient } from '@supabase/supabase-js';
 
 const projectUrl = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-export const storeMode = projectUrl && publishableKey ? 'cloud' : import.meta.env.DEV ? 'demo' : 'unconfigured';
+export const cabinetPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'cabinet';
+export const storeMode = cabinetPreview ? 'demo' : projectUrl && publishableKey ? 'cloud' : import.meta.env.DEV ? 'demo' : 'unconfigured';
 export const supabase = storeMode === 'cloud' ? createClient(projectUrl, publishableKey, {
   auth: { flowType: 'pkce', autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
 }) : null;
 
-const dbName = 'todays-potion-workshop-demo';
-const demoProfileKey = 'todays-potion-workshop-profile';
+const dbName = cabinetPreview ? 'todays-potion-workshop-cabinet-preview' : 'todays-potion-workshop-demo';
+const demoProfileKey = cabinetPreview ? 'todays-potion-workshop-cabinet-preview-profile' : 'todays-potion-workshop-profile';
 const workshopThemes = new Set(['summer', 'spring', 'autumn', 'winter']);
 
 function validWorkshopProfile(value) {
@@ -157,6 +158,72 @@ export async function setPotionFavorite(record, isFavorite, user) {
     .single();
   if (error) throw new Error('즐겨찾기를 저장하지 못했어요. 다시 시도해 주세요.');
   return { ...record, is_favorite: data.is_favorite };
+}
+
+export async function updatePotionCopy(record, title, effect, user) {
+  const nextTitle = title.trim();
+  const nextEffect = effect.trim();
+  if (!nextTitle || nextTitle.length > 40 || !nextEffect || nextEffect.length > 160) {
+    throw new Error('포션 이름과 효과를 확인해 주세요.');
+  }
+  if (storeMode === 'demo') {
+    const saved = { ...record, title: nextTitle, effect: nextEffect };
+    await demoRequest('put', saved);
+    return saved;
+  }
+  if (!user || !supabase) throw new Error('로그인 후 수정할 수 있습니다.');
+  const { data, error } = await supabase.from('potions')
+    .update({ title: nextTitle, effect: nextEffect })
+    .eq('id', record.id)
+    .eq('owner_id', user.id)
+    .select('title,effect')
+    .single();
+  if (error) throw new Error('포션 정보를 저장하지 못했어요. 다시 시도해 주세요.');
+  return { ...record, title: data.title, effect: data.effect };
+}
+
+export async function updatePotionRecordItems(record, recordItems, user) {
+  if (!recordItems.length || recordItems.length > 8) throw new Error('기록은 1개부터 8개까지 저장할 수 있어요.');
+  const first = recordItems[0];
+  const fields = { record_date: first.date || record.record_date, record_time: first.time || record.record_time,
+    emotion: first.mood || record.emotion, story: first.story || '' };
+  if (storeMode === 'demo') {
+    const photo = recordItems.find(item => item.kind === 'photo');
+    const saved = { ...record, ...fields, record_items: recordItems, photo_blob: photo?.blob || null, photo_path: null };
+    await demoRequest('put', saved);
+    return saved;
+  }
+  if (!user || !supabase) throw new Error('로그인 후 수정할 수 있습니다.');
+  const uploaded = [];
+  const items = [];
+  try {
+    for (const item of recordItems) {
+      const { blob, ...saved } = item;
+      if (blob) {
+        const photo = item.kind === 'photo';
+        const bucket = photo ? 'potion-photos' : 'potion-media';
+        const extension = (photo && blob.type === 'image/jpeg' ? 'jpg' : item.name?.split('.').pop() || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 12) || 'bin';
+        const path = `${user.id}/${record.id}-${item.id}-${crypto.randomUUID()}.${extension}`;
+        const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false, cacheControl: '3600' });
+        if (error) throw new Error('수정한 첨부 파일을 저장하지 못했어요.');
+        saved[photo ? 'photo_path' : 'media_path'] = path;
+        uploaded.push({ bucket, path });
+      }
+      items.push(saved);
+    }
+    const photoPath = items.find(item => item.kind === 'photo' && item.photo_path)?.photo_path || null;
+    const { data, error } = await supabase.from('potions').update({ ...fields, record_items: items, photo_path: photoPath })
+      .eq('id', record.id).eq('owner_id', user.id).select().single();
+    if (error) throw new Error('기록을 수정하지 못했어요. 다시 시도해 주세요.');
+    const oldPaths = [record.photo_path && ['potion-photos', record.photo_path],
+      ...(record.record_items || []).flatMap(item => [item.photo_path && ['potion-photos', item.photo_path], item.media_path && ['potion-media', item.media_path]])].filter(Boolean);
+    const kept = new Set(items.flatMap(item => [item.photo_path, item.media_path]).filter(Boolean));
+    for (const [bucket, path] of oldPaths) if (!kept.has(path)) await supabase.storage.from(bucket).remove([path]);
+    return data;
+  } catch (error) {
+    for (const { bucket, path } of uploaded) await supabase.storage.from(bucket).remove([path]);
+    throw error;
+  }
 }
 
 export async function photoUrlFor(record) {

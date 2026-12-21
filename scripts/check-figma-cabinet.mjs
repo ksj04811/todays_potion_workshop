@@ -63,13 +63,18 @@ try {
   const { silverDate, goldDate } = await page.evaluate(async () => {
     const now = new Date();
     const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const makeRecord = (day, favorite) => ({
-      id: crypto.randomUUID(), owner_id: 'local-demo', created_at: new Date().toISOString(),
+    const shapes = ['01-round', '02-kite', '03-arch', '04-hexagon', '05-triangular', '06-square', '07-drop', '08-spindle', '09-squat', '10-testtube', '11-heart'];
+    const makeRecord = (day, favorite, title, offset, bottle = '01-round') => ({
+      id: crypto.randomUUID(), owner_id: 'local-demo', created_at: new Date(Date.now() + offset * 1000).toISOString(),
       record_date: `${prefix}-${String(day).padStart(2, '0')}`, record_time: '12:00',
-      emotion: '잔잔함', story: '지난 기록', ingredients: {}, record_items: [],
-      title: `${day}일의 포션`, effect: '작은 빛', is_favorite: favorite,
+      emotion: '잔잔함', story: '지난 기록', ingredients: { flower: 1 },
+      record_items: [{ id: crypto.randomUUID(), kind: 'text', date: `${prefix}-${String(day).padStart(2, '0')}`, time: '12:00', mood: '잔잔함', story: '지난 기록' }],
+      title, effect: '작은 빛', is_favorite: favorite,
+      palette: ['#9b87ac'], appearance: { bottle, stopper: '01-joy', palette: ['#9b87ac'] },
     });
-    const records = [makeRecord(1, false), makeRecord(2, true)];
+    const records = shapes.map((bottle, index) => makeRecord(1, false,
+      index === 0 ? '첫 포션' : index === 1 ? '다음 포션' : `병 ${bottle}`, index, bottle));
+    records.push(makeRecord(2, true, '금빛 포션', shapes.length));
     await new Promise((resolve, reject) => {
       const request = indexedDB.open('todays-potion-workshop-demo', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('potions', { keyPath: 'id' });
@@ -82,7 +87,7 @@ try {
         transaction.onerror = () => reject(transaction.error);
       };
     });
-    return { silverDate: records[0].record_date, goldDate: records[1].record_date };
+    return { silverDate: records[0].record_date, goldDate: records.at(-1).record_date };
   });
   await page.locator('#cabinetHomeButton').click();
   await page.locator('#viewCabinetButton').click();
@@ -101,12 +106,46 @@ try {
   await page.screenshot({ path: 'tests/artifacts/cabinet-stars.png' });
 
   await day(1).click();
-  await page.locator('.cabinet-day-records .cabinet-item').click();
-  await page.locator('#detailFavorite').click();
-  await page.locator('#detailFavorite[aria-pressed="true"]').waitFor();
-  assert.equal(await page.locator('#detailFavorite').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#detailTitle').textContent(), '첫 포션');
+  assert.equal(await page.locator('#recordBookTitle').textContent(), '첫 포션');
+  assert.equal(await page.locator('.cabinet-record-entry').count(), 1);
+  assert.equal(await page.locator('.cabinet-ingredient-card').count(), 1);
+  assert.equal(await page.locator('#recordBookPrevious').isDisabled(), true);
+  await page.locator('#recordBookNext').click();
+  assert.equal(await page.locator('#detailTitle').textContent(), '다음 포션');
+  await page.locator('#recordBookPrevious').click();
+  assert.equal(await page.locator('#detailTitle').textContent(), '첫 포션');
+  assert.equal(await page.locator('#recordBookEntries').textContent().then(text => text.includes('지난 기록')), true);
+  const detailBox = await box('#potionDetail');
+  const calendarBox = await box('.cabinet-art');
+  const detailHomeButton = await box('#cabinetHomeButton');
+  assert.ok(calendarBox.x + calendarBox.width < detailBox.x, 'calendar stays left of the record book on desktop');
+  assert.equal(await page.locator('#recordBookEdit').textContent(), '포션 정보 수정');
+  assert.equal(await page.locator('#recordBookDelete').textContent(), '삭제');
+  assert.ok(detailHomeButton.y + detailHomeButton.height <= 900, 'workshop button stays visible on desktop');
+  await page.screenshot({ path: 'tests/artifacts/cabinet-detail-desktop.png' });
+  await page.locator('#recordBookFavorite').click();
+  await page.locator('#recordBookFavorite[aria-pressed="true"]').waitFor();
+  assert.equal(await page.locator('#recordBookFavorite').getAttribute('aria-pressed'), 'true');
   assert.match(await day(1).locator('img').getAttribute('src'), /cabinet-star-gold/);
+  await page.locator('#recordBookEdit').click();
+  await page.locator('#detailTitleInput').fill('수정한 포션');
+  await page.locator('#detailEffectInput').fill('수정한 효과');
+  await page.locator('#detailSave').click();
+  await page.locator('.cabinet-record-book').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#detailTitle').textContent(), '수정한 포션');
+  const storedTitles = await page.evaluate(async () => {
+    const request = indexedDB.open('todays-potion-workshop-demo', 1);
+    const db = await new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const transaction = db.transaction('potions', 'readonly');
+    const getAll = transaction.objectStore('potions').getAll();
+    const rows = await new Promise((resolve, reject) => { getAll.onsuccess = () => resolve(getAll.result); getAll.onerror = () => reject(getAll.error); });
+    db.close();
+    return rows.map(row => row.title);
+  });
+  assert.ok(storedTitles.includes('수정한 포션'), `edited copy persists: ${storedTitles.join(', ')}`);
   await page.locator('#closeDetail').click();
+  assert.equal(await page.locator('#potionDetail').isVisible(), false);
   await page.locator('.cabinet-next').click();
   await page.locator('.cabinet-prev').click();
   assert.match(await day(1).locator('img').getAttribute('src'), /cabinet-star-gold/);
@@ -115,10 +154,15 @@ try {
   await page.locator('#cabinetScreen').waitFor({ state: 'visible' });
   await page.waitForFunction(() => !document.documentElement.dataset.homeTransition);
   assert.match(await day(1).locator('img').getAttribute('src'), /cabinet-star-gold/, 'favorite survives reopening');
+  await day(1).click();
+  assert.equal(await page.locator('#detailTitle').textContent(), '수정한 포션');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'tests/artifacts/cabinet-mobile.png', fullPage: true });
+  const mobileDetail = await box('#potionDetail');
   const mobileArt = await box('.cabinet-art');
+  assert.ok(mobileDetail.y >= mobileArt.y + mobileArt.height, 'record book follows the calendar on mobile');
+  assert.ok(mobileDetail.x >= 0 && mobileDetail.x + mobileDetail.width <= 390, 'record book fits mobile width');
   const mobileButton = await box('#cabinetHomeButton');
   const mobileMonth = await box('.cabinet-month');
   const mobilePrevious = await box('.cabinet-prev');
@@ -135,8 +179,14 @@ try {
   const narrowNext = await box('.cabinet-next');
   assert.ok(narrowPrevious.x + narrowPrevious.width < narrowMonth.x && narrowNext.x > narrowMonth.x + narrowMonth.width);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#recordBookDelete').click();
+  await page.locator('#potionDetail').waitFor({ state: 'hidden' });
+  assert.match(await day(1).locator('img').getAttribute('src'), /cabinet-star-silver/, 'deleting the favorite updates the calendar star');
+  await day(1).click();
+  assert.equal(await page.locator('#detailTitle').textContent(), '다음 포션');
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ art, heading, homeButton, mobileArt, mobileButton, silverDate, goldDate, browserErrors: errors }));
+  console.log(JSON.stringify({ art, heading, homeButton, detailHomeButton, mobileArt, mobileButton, silverDate, goldDate, browserErrors: errors }));
 } finally {
   await browser.close();
 }

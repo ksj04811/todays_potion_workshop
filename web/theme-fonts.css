@@ -1,0 +1,36 @@
+/* Keep Candlelit's Alegreya for Latin text and the original title face for Korean text. */
+@font-face {
+  font-family: WorkshopSerif;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/alegreya/files/alegreya-latin-500-normal.woff2') format('woff2');
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F;
+}
+
+@font-face {
+  font-family: WorkshopSerif;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/alegreya/files/alegreya-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F;
+}
+
+@font-face {
+  font-family: WorkshopSerif;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/noto-serif-kr/files/noto-serif-kr-korean-400-normal.woff2') format('woff2');
+  unicode-range: U+1100-11FF, U+3130-318F, U+3400-4DBF, U+4E00-9FFF, U+AC00-D7AF;
+}
+
+@font-face {
+  font-family: WorkshopSerif;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/noto-serif-kr/files/noto-serif-kr-korean-700-normal.woff2') format('woff2');
+  unicode-range: U+1100-11FF, U+3130-318F, U+3400-4DBF, U+4E00-9FFF, U+AC00-D7AF;
+}

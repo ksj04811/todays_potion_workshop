@@ -3,7 +3,7 @@
 #journalScreen>.scene-intro{height:107px;margin:0 auto 16px}
 #journalScreen>.scene-intro h2{margin:6px 0 0}
 #journalScreen :is(.eyebrow,.page-number,.book,.book input,.book select,.book legend){font-family:WorkshopSerif,serif}
-#journalScreen .book #recordStory{font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif}
+#journalScreen .book #recordStory{font-family:WorkshopSerif,serif}
 #journalScreen>.book{width:var(--note-width);margin:0 auto;container-type:inline-size}
 #journalScreen .book-page{aspect-ratio:473/591.594}
 #bookPageOne .page-content{display:flex;flex-direction:column;top:6%;bottom:9%;left:11%;right:8%;overflow-y:auto}
@@ -16,11 +16,20 @@
 #bookPageOne .emotion-picker legend{margin-bottom:5px;font-size:11px}
 #bookPageOne .emotion-grid{gap:6px}
 #bookPageOne .emotion-grid span{padding:4px 8px;border-radius:14px;font-size:11px;line-height:17px}
-#bookPageOne .emotion-strength{margin:4px 5px;color:#684d33;font-size:11px;font-weight:600}
-#bookPageOne .emotion-strength input{display:block;width:100%;height:20px;margin:6px 0 4px;accent-color:#79563d}
+#bookPageOne .emotion-grid input:checked+span{background:var(--emotion-base);color:#33251d}
+#bookPageOne .emotion-strength{position:relative;margin:0 5px;color:#684d33;font-size:11px;font-weight:600}
+#bookPageOne .emotion-strength::before,#bookPageOne .emotion-strength::after{content:"";position:absolute;left:9px;right:9px;pointer-events:none;border-radius:999px}
+#bookPageOne .emotion-strength::before{top:9px;height:2px;background:#fff7e5}
+#bookPageOne .emotion-strength::after{top:6px;height:8px;background:var(--emotion-gradient);clip-path:inset(0 calc(100% - var(--emotion-progress,0%)) 0 0)}
+#bookPageOne .emotion-strength input[type=range]{position:relative;z-index:1;display:block;width:100%;height:20px;margin:0 0 2px;appearance:none;-webkit-appearance:none;border:0;background:transparent;cursor:pointer;touch-action:auto}
+#bookPageOne .emotion-strength input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:transparent}
+#bookPageOne .emotion-strength input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:transparent}
+#bookPageOne .emotion-strength input[type=range]::-moz-range-progress{background:transparent}
+#bookPageOne .emotion-strength input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border:2px solid #f3dfb7;border-radius:50%;background:#79563d;box-shadow:0 1px 2px #28170f66}
+#bookPageOne .emotion-strength input[type=range]::-moz-range-thumb{width:18px;height:18px;border:2px solid #f3dfb7;border-radius:50%;background:#79563d;box-shadow:0 1px 2px #28170f66}
 #bookPageOne .emotion-scale{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;color:#765a3d;font-size:10px;font-weight:400;text-align:center}
 #bookPageOne .emotion-scale span.active{font-weight:700;color:#3c2e27}
-#bookPageOne .entry-meta-row{margin:4px 0 0;gap:5px;flex:none}
+#bookPageOne .entry-meta-row{margin:2px 0 0;gap:5px;flex:none}
 #bookPageOne .entry-meta-row label{gap:4px;color:#684d33;font-size:11px;font-weight:600}
 #bookPageOne .entry-meta-row select,#bookPageOne .entry-meta-row input{width:100%;height:31px;padding:4px 9px;border:1px solid #aa8960;border-radius:20px;background:#fff7e4;color:#392d25;font-size:12px}
 #journalScreen .form-error:empty{display:none}
@@ -34,15 +43,15 @@
 #journalScreen>.book-controls #bookNext{grid-column:2;grid-row:1;justify-self:end;width:141px;height:41px}
 #journalScreen>.book-controls .book-page-indicator{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);margin:0;color:#f7e7c5;font:700 11px/1.2 WorkshopSerif,serif;text-align:center;text-shadow:0 1px 3px #21191c;white-space:nowrap}
 #journalScreen>.book-controls #finishJournalButton{grid-column:1/-1;grid-row:2;justify-self:center;width:165px;height:48px;min-width:0}
-#journalScreen .book-controls .sprite-button{min-width:0;min-height:0;padding:4px 8px;border:0;background:#625148 url('/candlelit/btn-slate.webp') center/100% 100% no-repeat!important;color:#30251f;font:700 17px WorkshopSerif,serif;text-align:center;text-shadow:0 1px 0 #f9e7c4;filter:none!important;transform:none!important;box-shadow:none!important}
-#journalScreen .book-controls .sprite-button::before{display:none!important}
-#journalScreen .book-controls .sprite-button:hover:not(:disabled){filter:brightness(1.08)!important}
+#journalScreen .book-controls .sprite-button{min-width:0;min-height:0;padding:4px 8px;border:0;color:#30251f;font:700 17px WorkshopSerif,serif;text-align:center}
 @media(min-width:701px) and (max-height:760px){
   #bookPageOne .emotion-picker legend{margin-bottom:0}
   #bookPageOne .emotion-grid{gap:3px 5px}
   #bookPageOne .emotion-grid span{padding:2px 7px;line-height:15px}
-  #bookPageOne .emotion-strength{margin:1px 5px}
-  #bookPageOne .emotion-strength input{height:16px;margin:3px 0 1px}
+  #bookPageOne .emotion-strength{margin:0 5px}
+  #bookPageOne .emotion-strength::before{top:7px}
+  #bookPageOne .emotion-strength::after{top:4px}
+  #bookPageOne .emotion-strength input[type=range]{height:16px;margin:0 0 1px}
   #bookPageOne .entry-meta-row{margin-top:1px}
 }
 @media(max-width:700px){
@@ -77,3 +86,6 @@
   #bookPageOne .emotion-grid span{padding:3px 6px}
   #bookPageOne .emotion-strength{margin-bottom:0}
 }
+#journalScreen[data-editing-record="true"] #cancelRecordEdit{grid-column:1;grid-row:2;justify-self:end;width:145px;height:48px}
+#journalScreen[data-editing-record="true"] #finishJournalButton{grid-column:2;grid-row:2;justify-self:start}
+@media(max-width:700px){#journalScreen[data-editing-record="true"] #cancelRecordEdit{grid-row:3}#journalScreen[data-editing-record="true"] #finishJournalButton{grid-row:3}}

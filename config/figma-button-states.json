@@ -1,8 +1,8 @@
 {
-  "className": "borderless-button",
+  "className": "sprite-button",
   "figmaFileKey": "8Si3vY5Lr3YmqZzymCXjlH",
-  "figmaBackgroundNode": "105:69",
-  "source": "assets/candlelit-source/button-slate/btn-slate-borderless.png",
+  "figmaBackgroundNode": "128:147",
+  "source": "assets/candlelit-source/button-slate/btn-slate-light.png",
   "output": "btn-slate-borderless.webp",
   "border": [14, 10, 14, 10],
   "states": {

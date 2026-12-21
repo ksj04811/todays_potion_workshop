@@ -1,0 +1,35 @@
+.icon-button.icon-close-button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--close-icon-color, #f7e7c5);
+  transition: filter .18s ease;
+}
+
+.icon-close-button .close-icon {
+  display: block;
+  width: var(--close-icon-size, 28px);
+  height: var(--close-icon-size, 28px);
+  flex: none;
+  background: currentColor;
+  -webkit-mask: url('/close.svg') center / contain no-repeat;
+  mask: url('/close.svg') center / contain no-repeat;
+  pointer-events: none;
+  transition: background-color .18s ease;
+}
+
+.icon-button.icon-close-button:is(:hover, :focus-visible) {
+  filter: drop-shadow(0 3px 3px #090608cc)
+    drop-shadow(0 0 8px #ffe3aa)
+    drop-shadow(0 0 16px #ffc86d99);
+}
+
+.icon-close-button:is(:hover, :focus-visible) .close-icon {
+  background-color: #fff6df;
+}

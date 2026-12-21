@@ -1,0 +1,7 @@
+.firefly-cursor{position:fixed;inset:0;z-index:1000;pointer-events:none;mix-blend-mode:screen;opacity:0}
+.firefly-cursor.is-visible{opacity:1}
+.firefly-cursor-shader{position:absolute;inset:0;pointer-events:none}
+.firefly-cursor-canvas,.firefly-cursor-input{display:block;width:100%;height:100%;pointer-events:none}
+.firefly-cursor-input{background:#000}
+.firefly-cursor-fallback{position:absolute;left:0;top:0;width:202px;height:202px;pointer-events:none;transform:translate3d(var(--firefly-x, -202px),var(--firefly-y, -202px),0);background:radial-gradient(circle,#fff9df 0 2px,#ffec9ccc 5px,#ffd65b77 15px,#ffbc3929 43px,transparent 85px)}
+.firefly-cursor.has-shader .firefly-cursor-fallback{display:none}

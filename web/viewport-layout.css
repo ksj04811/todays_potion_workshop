@@ -1,0 +1,644 @@
+/* Keep the document fixed on non-mobile viewports. Content that can grow scrolls
+   inside its own panel, while the scene artwork remains within the viewport. */
+@media (min-width: 701px) {
+  html:has(.app-shell),
+  body:has(.app-shell) {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app-shell,
+  .app-shell > main,
+  .app-shell .screen {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  #registrationScreen,
+  #homeScreen,
+  #journalScreen,
+  #ingredientsScreen,
+  #processScreen,
+  #brewScreen,
+  #resultScreen,
+  #cabinetScreen {
+    min-height: 0;
+  }
+
+  .app-shell,
+  .app-shell > main,
+  .app-shell .screen {
+    overflow: hidden;
+  }
+
+  .registration-content {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .figma-home-mounted .home-content {
+    height: auto;
+  }
+
+  #journalScreen {
+    --note-width: min(946px, calc(100vw - 32px), max(250px, calc(159.9dvh - 420.5px)));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-content: stretch;
+    padding-bottom: 12px;
+  }
+
+  #journalScreen > .scene-intro {
+    height: auto;
+    min-height: 0;
+    margin-bottom: 8px;
+  }
+
+  #journalScreen > .book {
+    align-self: center;
+    max-height: 100%;
+  }
+
+  #journalScreen .book-page {
+    max-height: 100%;
+  }
+
+  #journalScreen > .book-controls {
+    align-self: end;
+    margin-top: -22px;
+  }
+
+  #bookPageTwo .page-content {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  #ingredientsScreen {
+    padding-bottom: 16px;
+  }
+
+  #ingredientsScreen .ingredient-grid {
+    min-height: 0;
+    overflow-y: auto;
+    justify-content: flex-start;
+    scrollbar-width: thin;
+    margin: 12px auto 6px;
+    padding: 5px 0;
+  }
+
+  #ingredientsScreen .ingredient-row {
+    flex: none;
+  }
+
+  #ingredientsScreen > .screen-actions {
+    margin-top: 8px;
+  }
+
+  #processScreen {
+    padding-bottom: 18px;
+  }
+
+  #processScreen > .scene-intro {
+    margin-bottom: 12px;
+  }
+
+  .cauldron-ingredients-layout {
+    flex: 1;
+    min-height: 0;
+    margin: 0 auto;
+    gap: clamp(12px, 3vw, 48px);
+  }
+
+  .process-cauldron {
+    width: min(100%, max(130px, calc((100dvh - 210px) * 470 / 446.5)));
+    justify-self: center;
+  }
+
+  .process-panel {
+    height: min(381px, max(150px, calc(100dvh - 260px)));
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .process-boil {
+    position: relative;
+    inset: auto;
+    flex: none;
+    margin: 8px auto 0;
+  }
+
+  #brewScreen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 16px;
+  }
+
+  #brewScreen > .scene-intro {
+    height: auto;
+    flex: none;
+  }
+
+  #brewScreen .cauldron {
+    width: min(92vw, 470px, max(140px, calc((100dvh - 265px) * 800 / 760)));
+    margin: auto auto 0;
+    flex: none;
+  }
+
+  #brewScreen #brewStatus {
+    flex: none;
+    margin: 8px auto 0;
+  }
+
+  #brewScreen .brew-actions {
+    position: relative;
+    inset: auto;
+    flex: none;
+    margin: 8px auto 0;
+    transform: none;
+  }
+
+  #resultScreen {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-content: stretch;
+    padding-bottom: 14px;
+  }
+
+  #resultScreen > .scene-intro {
+    margin-bottom: 12px;
+  }
+
+  .result-bottle-stage {
+    min-height: 0;
+    height: 100%;
+  }
+
+  #resultScreen #resultBottle.bottle-large {
+    width: min(450px, 100%, max(100px, calc((100dvh - 260px) / 1.3)));
+  }
+
+  #resultScreen > .result-paper {
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .result-actions {
+    margin-top: 4px;
+  }
+
+  .cabinet-screen {
+    padding-top: clamp(72px, 17dvh, 160px);
+    padding-bottom: 12px;
+  }
+
+  .cabinet-screen > .scene-intro {
+    top: clamp(10px, 4dvh, 38px);
+  }
+
+  .cabinet-screen .potion-cabinet {
+    width: min(100%, 625px, max(150px, calc((100dvh - 175px) * 557.6 / 584.824)));
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"]:has(#potionDetail:not([hidden])) > .potion-cabinet {
+    width: min(100%, 625px, max(150px, calc((100dvh - 175px) * 557.6 / 584.824)));
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"]:has(#potionDetail:not([hidden])) > .cabinet-home-action,
+  #cabinetScreen[data-cabinet-view="recipe"]:has(#potionDetail:not([hidden])) > .cabinet-home-action {
+    position: absolute;
+    inset: 4px 8px auto auto;
+    width: 64px;
+    height: 77px;
+    margin: 0;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] > .cabinet-home-action .cabinet-home-button,
+  #cabinetScreen[data-cabinet-view="recipe"] > .cabinet-home-action .cabinet-home-button {
+    transform: scale(.55);
+    transform-origin: top left;
+  }
+
+  .cabinet-screen > .cabinet-home-action {
+    position: absolute;
+    inset: auto 12px 8px auto;
+    display: block;
+    width: 116px;
+    height: 140px;
+    margin: 0;
+    z-index: 3;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"],
+  #cabinetScreen[data-cabinet-view="recipe"]:has(#potionDetail:not([hidden])) {
+    padding-top: clamp(72px, 14dvh, 155px);
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] > .cabinet-detail,
+  #cabinetScreen[data-cabinet-view="recipe"] > .cabinet-detail {
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] > .cabinet-detail {
+    height: min(650px, calc(100dvh - clamp(72px, 14dvh, 155px) - 12px));
+    gap: 8px;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-bottle-stage,
+  #cabinetScreen[data-cabinet-view="recipe"] .detail-bottle-stage {
+    height: min(315px, 34dvh);
+    min-height: 0;
+    flex: none;
+    transform: none;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailBottle,
+  #cabinetScreen[data-cabinet-view="recipe"] #detailBottle {
+    width: min(330px, 34dvh, 100%);
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-info-panel,
+  #cabinetScreen[data-cabinet-view="recipe"] .detail-info-panel {
+    min-height: 0;
+    max-height: 100%;
+    margin-top: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-info-panel {
+    flex: 1 1 auto;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-recipe {
+    flex: none;
+    margin: 0 auto;
+  }
+
+  #cabinetScreen[data-cabinet-view="recipe"] > .cabinet-detail {
+    height: calc(100dvh - clamp(72px, 14dvh, 155px) - 12px);
+    grid-template-rows: minmax(0, 34dvh) minmax(0, 1fr);
+  }
+
+  #cabinetScreen[data-cabinet-view="recipe"] .cabinet-record-book {
+    min-height: 0;
+    height: 100%;
+  }
+
+  #cabinetScreen[data-cabinet-view="recipe"] .cabinet-record-page {
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1149px) {
+  #processScreen .cauldron-ingredients-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 40%) minmax(0, 60%);
+    width: min(100%, 1000px);
+  }
+
+  #processScreen .process-cauldron {
+    max-width: 100%;
+  }
+
+  #processScreen .process-card {
+    max-width: min(190px, 45%);
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] {
+    align-items: center;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] > .potion-cabinet {
+    display: none;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] > .cabinet-detail {
+    order: 1;
+    width: min(100%, 500px);
+  }
+
+  #cabinetScreen[data-cabinet-view="recipe"] > .cabinet-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) minmax(0, 58%);
+    align-items: stretch;
+    width: min(100%, 1000px);
+    max-width: none;
+    gap: 8px 12px;
+  }
+
+  #cabinetScreen[data-cabinet-view="recipe"] .detail-bottle-stage {
+    grid-column: 1;
+    grid-row: 1;
+    order: initial;
+  }
+
+  #cabinetScreen[data-cabinet-view="recipe"] .detail-info-panel {
+    grid-column: 1;
+    grid-row: 2;
+    order: initial;
+    width: 100%;
+  }
+
+  #cabinetScreen[data-cabinet-view="recipe"] .cabinet-record-book {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    order: initial;
+    width: 100%;
+  }
+}
+
+@media (min-width: 701px) and (max-height: 650px) {
+  .scene-screen {
+    padding-top: 46px;
+  }
+
+  .scene-intro h2 {
+    font-size: clamp(23px, 3vw, 32px);
+  }
+
+  .figma-home-mounted .home-content {
+    top: 2%;
+  }
+
+  .figma-home-mounted .home-content h1 {
+    margin-top: 0;
+    font-size: clamp(31px, 7dvh, 48px);
+    line-height: 1.12;
+  }
+
+  .figma-home-mounted .home-content .home-copy {
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .figma-home-mounted .journal-entry {
+    bottom: 1%;
+  }
+
+  #journalScreen {
+    padding-top: 38px;
+  }
+
+  #journalScreen > .scene-intro {
+    margin-bottom: 0;
+  }
+
+  #journalScreen > .book-controls {
+    margin-top: -28px;
+  }
+
+  #ingredientsScreen,
+  #processScreen,
+  #brewScreen,
+  #resultScreen {
+    padding-top: 46px;
+  }
+
+  #ingredientsScreen .ingredient-card,
+  #ingredientsScreen .ingredient-grid[data-count="1"] .ingredient-card,
+  #ingredientsScreen .ingredient-grid[data-count="2"] .ingredient-card,
+  #ingredientsScreen .ingredient-grid[data-count="3"] .ingredient-card {
+    height: 200px;
+    padding: 12px;
+  }
+
+  #ingredientsScreen .ingredient-art-frame,
+  #ingredientsScreen .ingredient-grid[data-count="1"] .ingredient-art-frame,
+  #ingredientsScreen .ingredient-grid[data-count="2"] .ingredient-art-frame,
+  #ingredientsScreen .ingredient-grid[data-count="3"] .ingredient-art-frame {
+    height: 112px;
+    margin-bottom: 3px;
+  }
+
+  #processScreen > .scene-intro {
+    margin-bottom: 4px;
+  }
+
+  .process-panel {
+    padding: 12px;
+  }
+
+  .process-panel h3 {
+    margin-bottom: 6px;
+    font-size: 19px;
+  }
+
+  .process-carousel {
+    min-height: 0;
+  }
+
+  .process-card {
+    height: min(185px, 31dvh);
+    padding: 10px 8px;
+  }
+
+  .process-card-image {
+    height: min(105px, 18dvh);
+  }
+
+  #resultScreen > .scene-intro {
+    margin-bottom: 4px;
+  }
+
+  #resultScreen > .result-paper {
+    padding: 16px 24px;
+  }
+
+  #resultScreen .result-paper textarea {
+    min-height: 70px;
+  }
+
+  .result-actions {
+    height: 86px;
+  }
+
+  #resultScreen .result-home-button {
+    transform: scale(.6);
+    transform-origin: top center;
+  }
+}
+
+@media (min-width: 701px) and (max-height: 420px) {
+  .registration-screen[data-stage="setup"] .registration-content {
+    min-height: 0;
+  }
+
+  #journalScreen > .scene-intro {
+    max-height: 40px;
+    overflow: hidden;
+  }
+
+  #journalScreen > .book-controls {
+    margin-top: -25px;
+  }
+
+  #brewScreen .cauldron {
+    width: min(92vw, 140px);
+  }
+
+  #brewScreen #brewStatus,
+  #brewScreen .brew-actions {
+    margin-top: 4px;
+  }
+
+  .process-panel {
+    height: max(95px, calc(100dvh - 210px));
+  }
+
+  #brewScreen #brewStatus {
+    font-size: 12px;
+  }
+
+  #resultScreen > .scene-intro p {
+    display: none;
+  }
+
+  #resultScreen > .result-paper {
+    padding: 10px 16px;
+  }
+
+  #resultScreen .result-paper textarea {
+    min-height: 50px;
+  }
+}
+
+/* The desktop potion detail keeps its lower edge and recipe action fixed while
+   the top of the paper meets the visual midpoint of the calendar parchment. */
+.detail-edit-desktop {
+  display: none;
+}
+
+@media (min-width: 1150px) {
+  #cabinetScreen[data-cabinet-view="potion"] .detail-edit-short {
+    display: none;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-edit-desktop {
+    display: inline;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-potion-nav {
+    font-size: 24px;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-bottle-stage {
+    height: min(344px, calc(42dvh - 2px));
+    align-items: flex-start;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailBottle {
+    position: absolute;
+    top: calc(100% - 12px);
+    left: 50%;
+    width: min(480px, 60dvh, 100%);
+    transform: translate(-50%, var(--detail-bottle-anchor, -79.297%));
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-info-panel {
+    --detail-inset: 34px;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-toolbar {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailFavorite {
+    position: absolute;
+    top: 25px;
+    right: calc(var(--detail-inset) - 7px);
+    pointer-events: auto;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-edit-actions {
+    position: absolute;
+    right: 22px;
+    bottom: 12px;
+    pointer-events: auto;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailEdit {
+    min-width: 64px;
+    font-size: 12px;
+    color: #2b6694;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailEdit:hover,
+  #cabinetScreen[data-cabinet-view="potion"] #detailEdit:focus-visible {
+    background: transparent;
+    color: #184a71;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailReadView {
+    padding-bottom: 44px;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailTitle {
+    padding-right: 50px;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailDate {
+    font-size: 14px;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailEffectInput {
+    height: 70px;
+    min-height: 70px;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] .detail-info-panel:has(#detailEditForm:not([hidden])) .detail-toolbar {
+    display: none;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailRecipe {
+    top: 8px;
+    color: #30251f;
+    opacity: 1;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] > .cabinet-detail {
+    overflow: visible;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailRecipe::after {
+    content: "";
+    position: absolute;
+    inset: -15px -30px;
+    z-index: -2;
+    pointer-events: none;
+    background: radial-gradient(ellipse, #ffa64780 0%, #ffa64744 48%, transparent 78%);
+    filter: blur(4px);
+    opacity: 0;
+    transition: opacity .2s ease;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailRecipe:hover:not(:disabled)::after,
+  #cabinetScreen[data-cabinet-view="potion"] #detailRecipe:focus-visible::after {
+    opacity: 1;
+  }
+
+  #cabinetScreen[data-cabinet-view="potion"] #detailRecipe:hover:not(:disabled)::before,
+  #cabinetScreen[data-cabinet-view="potion"] #detailRecipe:focus-visible::before {
+    filter: drop-shadow(0 0 7px #ffd44baa) drop-shadow(0 0 14px #ffd44b77);
+  }
+}

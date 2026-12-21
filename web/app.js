@@ -1,18 +1,54 @@
 import { analyzePhoto } from './colors.js';
 import { ingredients, describeIngredients, makeDefaultCopy } from './data.js';
 import { matchedIngredientKeys } from './ingredient-rules.js';
-import { storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, setPotionFavorite, photoUrlFor, itemUrlFor, removePotion, removeAccount } from './store.js';
+import { cabinetPreview, storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, setPotionFavorite, updatePotionCopy, updatePotionRecordItems, itemUrlFor, removePotion, removeAccount } from './store.js';
 import { createPotionCabinet } from './potion-cabinet.js';
-import { mediaKinds, usableUrl } from './media.js';
 import { emotionAxes, emotionLevel, stirringEmotionPalette } from './emotions.js';
+import { mediaKinds, usableUrl } from './media.js';
 
 const $ = id => document.getElementById(id);
 const screenNames = ['registration', 'home', 'journal', 'ingredients', 'process', 'brew', 'result', 'cabinet'];
+const startingWater = ['#9AA6BE', '#A98C75', '#68758F'];
+const POTION_ASSET_SIZE = 'lg';
+const potionAssetUrls = POTION_ASSET_SIZE === 'sm'
+  ? import.meta.glob([
+    '../assets/potions/sm/bottles/*/{empty,liquid,highlight}.webp',
+    '../assets/potions/sm/stoppers/*.webp',
+  ], { query: '?url', import: 'default' })
+  : import.meta.glob([
+    '../assets/potions/lg/bottles/*/{empty,liquid,highlight}.webp',
+    '../assets/potions/lg/stoppers/*.webp',
+  ], { query: '?url', import: 'default' });
+const bottleIds = new Set(['01-round', '02-kite', '03-arch', '04-hexagon', '05-triangular', '06-square', '07-drop', '08-spindle', '09-squat', '10-testtube', '11-heart']);
+// Visible bottom edge in each 1024px bottle sprite. Anchor desktop bottles by
+// their painted edge so different silhouettes sit equally close to the panel.
+const bottleBottomPixels = {
+  '01-round': 812, '02-kite': 839, '03-arch': 884, '04-hexagon': 834,
+  '05-triangular': 774, '06-square': 841, '07-drop': 818, '08-spindle': 921,
+  '09-squat': 674, '10-testtube': 934, '11-heart': 812,
+};
+const stopperIds = {
+  기쁨: '01-joy', 신뢰: '02-trust', 두려움: '03-fear', 놀람: '04-surprise', 슬픔: '05-sadness', 혐오: '06-disgust',
+  분노: '07-anger', 기대: '08-anticipation', 애정: '09-affection', 좌절: '10-disappointment', 위축: '11-shame',
+};
+const DEFAULT_LIP = { y: 30.8, curve: 1.7 };
+const LIP_OVERRIDES = {
+  '02-kite': { y: 30.5, curve: 1.9 },
+  '03-arch': { y: 32.4, curve: 1.4 },
+  '04-hexagon': { y: 30.7, curve: 1.7 },
+  '05-triangular': { y: 30.5, curve: 2.1 },
+  '06-square': { y: 30.7, curve: 1.7 },
+  '07-drop': { y: 30.9, curve: 1.9 },
+  '08-spindle': { y: 30.5, curve: 2.1 },
+  '09-squat': { y: 31.1, curve: 1.7 },
+  '10-testtube': { y: 31.1, curve: 2.1 },
+  '11-heart': { y: 30.5, curve: 2.3 },
+};
 const state = {
   user: null, profile: null, screen: 'registration', photoBlob: null, photoUrl: null, photoName: '', photoPalette: [], palette: [], stirPalette: [], photoReadId: 0,
   entries: [], entryIndex: 0, pageCount: 1, currentKind: 'photo', currentAudioBlob: null, currentAudioName: '', materialKeys: [], counts: {}, order: [], processRemaining: [], processPage: 0, processBusy: false,
   traceProgress: 0, tracePointerId: null, brewDone: false, draftId: null, dirty: false, aiSource: 'fallback',
-  potions: [], cabinetFocusDate: null, selectedPotion: null, detailUrls: [], soundOn: localStorage.getItem('potion-sound') !== 'off',
+  potions: [], cabinetFocusDate: null, cabinetView: 'calendar', selectedPotion: null, editingPotion: null, soundOn: localStorage.getItem('potion-sound') !== 'off',
 };
 let toastTimer;
 let mailboxToastTimer;
@@ -20,12 +56,22 @@ let audioContext;
 let processDrag;
 let potionCabinet;
 let resultTransitioning = false;
+let recordBookRender = 0;
+let recordBookUrls = [];
+let detailBottleRender = 0;
+const CABINET_MOTION_MS = 480;
+let cabinetMotionTimer;
+let cabinetMotionToken = 0;
 
 function selectedEmotion() { return document.querySelector('input[name="emotion"]:checked')?.value || emotionAxes[0].name; }
 function renderEmotionScale() {
   const axis = emotionAxes.find(item => item.name === selectedEmotion()) || emotionAxes[0];
-  const value = Number($('emotionIntensity').value);
-  $('emotionIntensity').setAttribute('aria-valuetext', emotionLevel(axis.name, value));
+  const slider = $('emotionIntensity');
+  const value = Number(slider.value);
+  const progress = Math.max(0, Math.min(100, (value - Number(slider.min)) / (Number(slider.max) - Number(slider.min)) * 100));
+  slider.parentElement.style.setProperty('--emotion-gradient', `linear-gradient(to right, ${axis.colors[0]} 0%, ${axis.colors[1]} 33.333%, ${axis.colors[2]} 66.667%, ${axis.colors[3]} 100%)`);
+  slider.parentElement.style.setProperty('--emotion-progress', `${progress}%`);
+  slider.setAttribute('aria-valuetext', emotionLevel(axis.name, value));
   $('emotionScale').replaceChildren(...axis.levels.map((level, index) => {
     const span = document.createElement('span'); span.textContent = level;
     span.classList.toggle('active', Math.round(value) === index + 1);
@@ -37,6 +83,7 @@ function renderEmotions() {
     const label = document.createElement('label');
     const input = document.createElement('input'); input.type = 'radio'; input.name = 'emotion'; input.value = axis.name; input.checked = index === 0;
     const span = document.createElement('span'); span.textContent = axis.name;
+    span.style.setProperty('--emotion-base', axis.color);
     label.append(input, span); return label;
   }));
   renderEmotionScale();
@@ -92,10 +139,12 @@ function loadArt(section) {
   }
   if (section.classList.contains('desk-screen')) section.style.backgroundImage = "url('/candlelit/desk.webp')";
   if (section.id === 'brewScreen' || section.id === 'processScreen') section.style.backgroundImage = "url('/candlelit/workshop.webp')";
+  if (section.id === 'resultScreen') section.style.backgroundImage = "url('/candlelit/workshop.webp')";
   if (section.id === 'cabinetScreen') section.style.backgroundImage = "url('/candlelit/shop.webp')";
 }
 
 function showScreen(name) {
+  if (state.screen === 'cabinet' && name !== 'cabinet') cancelCabinetMotion();
   const direction = state.screen === 'home' && name === 'cabinet' ? 'left'
     : state.screen === 'home' && name === 'journal' ? 'down' : '';
   const update = () => {
@@ -129,9 +178,8 @@ function showScreen(name) {
       import('./figma-cabinet.jsx').then(({ mountFigmaCabinet }) => mountFigmaCabinet($('cabinetScreen')))
         .catch(error => console.error('물약장 화면 효과를 불러오지 못했습니다.', error));
     }
-    $('homeNav').hidden = name === 'home' || name === 'registration' || name === 'journal' || name === 'ingredients' || name === 'process' || name === 'brew' || name === 'cabinet';
-    $('accountButton').hidden = name === 'home' || name === 'journal' || name === 'ingredients' || name === 'process' || name === 'brew' || name === 'cabinet';
-    $('cursorLight').hidden = true;
+    $('homeNav').hidden = name === 'home' || name === 'registration' || name === 'journal' || name === 'ingredients' || name === 'process' || name === 'brew' || name === 'result' || name === 'cabinet';
+    $('accountButton').hidden = name === 'home' || name === 'journal' || name === 'ingredients' || name === 'process' || name === 'brew' || name === 'result' || name === 'cabinet';
     window.scrollTo({ top: 0, behavior: 'instant' });
     const heading = $(`${name}Heading`) || $('homeTitle');
     heading?.focus?.({ preventScroll: true });
@@ -168,6 +216,9 @@ function clearPhoto() {
 }
 
 function resetDraft() {
+  state.editingPotion = null;
+  delete $('journalScreen').dataset.editingRecord;
+  $('cancelRecordEdit').hidden = true;
   state.photoReadId++;
   clearPhoto();
   state.entries = [];
@@ -192,15 +243,22 @@ function resetDraft() {
 }
 
 function clearPrivateView() {
+  cancelCabinetMotion();
+  detailBottleRender++;
+  recordBookRender++;
+  recordBookUrls.forEach(url => URL.revokeObjectURL(url));
+  recordBookUrls = [];
   state.dirty = false;
   resetDraft();
   state.potions = [];
   state.cabinetFocusDate = null;
   state.selectedPotion = null;
+  state.cabinetView = 'calendar';
   $('potionCabinet').replaceChildren();
   potionCabinet = null;
   $('potionDetail').hidden = true;
-  releaseDetailPhoto();
+  delete $('cabinetScreen').dataset.detailOpen;
+  $('cabinetScreen').dataset.cabinetView = 'calendar';
 }
 
 function newPotion() {
@@ -222,7 +280,7 @@ function setBookPage(page) {
   $('bookNext').textContent = showingLeftPage || state.entryIndex + 1 < state.pageCount ? '다음 페이지' : '페이지 추가';
   $('bookNext').disabled = false;
   $('finishJournalButton').hidden = false;
-  $('finishJournalButton').textContent = '입력 완료';
+  $('finishJournalButton').textContent = state.editingPotion ? '변경 저장' : '입력 완료';
 }
 
 async function choosePhoto(file) {
@@ -321,20 +379,21 @@ function editorHasContent() {
 }
 
 function commitEntry() {
-  const kind = state.photoBlob ? 'photo' : state.currentAudioBlob ? state.currentKind : 'text';
+  const existing = state.entries[state.entryIndex];
+  const kind = state.photoBlob ? 'photo' : state.currentAudioBlob ? state.currentKind : existing?.kind || 'text';
   const story = $('recordStory').value.trim();
   $('entryError').textContent = ''; $('photoError').textContent = '';
   const fail = message => { $('entryError').textContent = message; return false; };
   if (!$('recordDate').value || !$('recordTime').value) return fail('날짜와 시간을 적어주세요.');
   if (kind === 'text' && !story) return fail('파일이나 이야기를 입력해 주세요.');
-  const existing = state.entries[state.entryIndex];
   const id = existing?.id || crypto.randomUUID();
-  const entry = { id, kind, date: $('recordDate').value, time: $('recordTime').value,
+  const entry = { ...(existing?.kind === kind ? existing : {}), id, kind, date: $('recordDate').value, time: $('recordTime').value,
     story, mood: selectedEmotion(), intensity: Number($('emotionIntensity').value),
     weather: $('recordWeather').value, companions: $('recordCompanions').value.trim() };
-  if (kind === 'photo') { entry.blob = state.photoBlob; entry.name = state.photoName; entry.palette = state.photoPalette; }
+  if (kind === 'photo' && state.photoBlob) { entry.blob = state.photoBlob; entry.name = state.photoName; entry.palette = state.photoPalette; delete entry.photo_path; }
   if (['voice', 'music', 'video', 'file'].includes(kind) && state.currentAudioBlob) {
     entry.blob = state.currentAudioBlob; entry.name = state.currentAudioName; entry.mime = state.currentAudioBlob.type;
+    delete entry.media_path;
   }
   state.entries[state.entryIndex] = entry;
   state.dirty = true;
@@ -366,6 +425,16 @@ function loadEntry(index) {
     $('photoPreview').src = state.photoUrl; $('photoPreview').hidden = false;
     $('photoFilename').textContent = entry.name ? fileTypeName({ name: entry.name }) : '이미지 파일';
     $('photoFilename').hidden = false;
+  }
+  if (entry?.kind === 'photo' && !entry.blob && entry.photo_path) {
+    const reading = state.photoReadId;
+    itemUrlFor(entry).then(url => {
+      if (!url) return;
+      if (reading !== state.photoReadId || state.entries[state.entryIndex]?.id !== entry.id) { URL.revokeObjectURL(url); return; }
+      state.photoUrl = url;
+      $('photoPreview').src = url; $('photoPreview').hidden = false;
+      $('photoFilename').textContent = entry.name || '이미지 파일'; $('photoFilename').hidden = false;
+    }).catch(() => { $('photoFilename').textContent = '사진을 불러오지 못했어요.'; $('photoFilename').hidden = false; });
   }
   if (['voice', 'music', 'video', 'file'].includes(entry?.kind) && entry.blob) {
     state.currentAudioBlob = entry.blob; state.currentAudioName = entry.name || '소리 파일';
@@ -496,6 +565,65 @@ function setPotionColors(element, palette) {
   element.style.setProperty('--liquid-3', palette[2] || palette[1] || palette[0] || '#9ba898');
 }
 
+function strongestEmotionName(entries) {
+  const strongest = new Map();
+  for (const entry of entries) {
+    if (!emotionAxes.some(axis => axis.name === entry.mood)) continue;
+    const strength = Math.max(1, Math.min(4, Number(entry.intensity) || 1));
+    if (!strongest.has(entry.mood) || strength > strongest.get(entry.mood)) strongest.set(entry.mood, strength);
+  }
+  return [...strongest].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+function stopperLipClipPath(bottleId) {
+  const { y, curve } = LIP_OVERRIDES[bottleId] || DEFAULT_LIP;
+  const curvePoints = Array.from({ length: 9 }, (_, index) => {
+    const t = index / 8;
+    return `${62 - 24 * t}% ${Number((y + curve * (1 - ((t - 0.5) * 2) ** 2)).toFixed(4))}%`;
+  });
+  return `polygon(0% 0%, 100% 0%, 100% ${y}%, ${curvePoints.join(', ')}, 0% ${y}%)`;
+}
+
+async function renderBottle(bottle, bottleId, stopperId, palette, isCurrent = () => true) {
+  const resolvedBottleId = bottleIds.has(bottleId) ? bottleId : '01-round';
+  const resolvedStopperId = Object.values(stopperIds).includes(stopperId) ? stopperId : '01-joy';
+  const assetUrl = file => potionAssetUrls[`../assets/potions/${POTION_ASSET_SIZE}/${file}`]();
+  const bottleRoot = `bottles/${resolvedBottleId}/`;
+  const [emptyUrl, liquidUrl, highlightUrl, stopperUrl] = await Promise.all([
+    assetUrl(`${bottleRoot}empty.webp`), assetUrl(`${bottleRoot}liquid.webp`),
+    assetUrl(`${bottleRoot}highlight.webp`), assetUrl(`stoppers/${resolvedStopperId}.webp`),
+  ]);
+  if (!isCurrent()) return;
+  bottle.dataset.shape = resolvedBottleId;
+  if (bottle.id === 'detailBottle') {
+    const bottom = bottleBottomPixels[resolvedBottleId] ?? 1024;
+    bottle.style.setProperty('--detail-bottle-anchor', `${(-bottom / 1024 * 100).toFixed(3)}%`);
+    const lift = bottom > bottleBottomPixels['01-round']
+      ? Math.ceil((bottom - bottleBottomPixels['01-round']) * 330 / 1024) + 2 : 0;
+    bottle.style.setProperty('--detail-bottle-translate', `${-lift}px`);
+  }
+  setPotionColors(bottle, palette);
+  const isDisappointment = resolvedStopperId === '10-disappointment';
+  bottle.style.setProperty('--stopper-lip-clip', isDisappointment ? 'none' : stopperLipClipPath(resolvedBottleId));
+  const stopperBack = bottle.querySelector('.bottle-stopper-back');
+  if (isDisappointment) {
+    stopperBack.hidden = true;
+    stopperBack.removeAttribute('src');
+  } else {
+    stopperBack.src = stopperUrl;
+    stopperBack.hidden = false;
+  }
+  bottle.querySelector('.bottle-base').src = emptyUrl;
+  bottle.style.setProperty('--bottle-liquid-mask', `url("${liquidUrl}")`);
+  bottle.querySelector('.bottle-highlight').src = highlightUrl;
+  bottle.querySelector('.bottle-stopper-top').src = stopperUrl;
+}
+
+async function renderResultBottle(bottleId = '01-round') {
+  const stopperId = stopperIds[strongestEmotionName(state.entries)] || '01-joy';
+  await renderBottle($('resultBottle'), bottleId, stopperId, state.palette);
+}
+
 function blendColor(from, to, fraction) {
   const amount = Math.max(0, Math.min(1, fraction));
   const channel = offset => Math.round(
@@ -507,7 +635,6 @@ function blendColor(from, to, fraction) {
 
 function revealBrewColors() {
   const palette = state.stirPalette;
-  const startingWater = ['#9AA6BE', '#A98C75', '#68758F'];
   const count = palette.length;
   const revealed = [0, 1, 2].map(slot => {
     const index = Math.min(slot, count - 1);
@@ -623,6 +750,7 @@ async function prepareResult() {
   resultTransitioning = true;
   $('finishButton').disabled = true;
   setPotionColors($('resultBottle'), state.palette);
+  await renderResultBottle();
   const record = readRecord();
   const summary = { palette: state.palette, emotion: record.emotion, ingredients: { ...state.counts } };
   const initial = makeDefaultCopy(summary);
@@ -638,27 +766,39 @@ async function prepareResult() {
     resultTransitioning = false;
     return;
   }
-  const pot = $('cauldron').getBoundingClientRect();
-  const x = pot.left + pot.width * .5;
-  const y = pot.top + pot.height * .18;
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 4;
-  const glow = document.createElement('div');
-  glow.className = 'brew-result-glow';
-  glow.setAttribute('aria-hidden', 'true');
-  glow.style.setProperty('--glow-x', `${x}px`);
-  glow.style.setProperty('--glow-y', `${y}px`);
-  document.body.append(glow);
+  const surface = $('stirPad').getBoundingClientRect();
+  const x = surface.left + surface.width / 2;
+  const y = surface.top + surface.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 36;
+  const waveFrame = (offset, blur, spread, outerColor, innerColor, fill) => {
+    const width = surface.width + (radius * 2 - surface.width) * offset;
+    const height = surface.height + (radius * 2 - surface.height) * offset;
+    return {
+      offset, left: `${x - width / 2}px`, top: `${y - height / 2}px`,
+      width: `${width}px`, height: `${height}px`,
+      boxShadow: `0 0 ${blur}px ${spread}px ${outerColor}, inset 0 0 ${blur}px ${spread}px ${innerColor}`,
+      backgroundColor: fill,
+    };
+  };
+  const waves = Array.from({ length: 3 }, () => {
+    const wave = document.createElement('div');
+    wave.className = 'brew-result-wave';
+    wave.setAttribute('aria-hidden', 'true');
+    return wave;
+  });
+  document.body.append(...waves);
   try {
-    await glow.animate([
-      { clipPath: `circle(0px at ${x}px ${y}px)` },
-      { clipPath: `circle(${radius}px at ${x}px ${y}px)` },
-    ], { duration: 520, easing: 'ease-out', fill: 'forwards' }).finished;
+    await Promise.all(waves.map((wave, index) => wave.animate([
+      waveFrame(0, 10, 0, '#f9e7bdcc', '#f9e7bd99', index === 0 ? '#f5eab377' : 'transparent'),
+      waveFrame(.2, 18, 3, '#f9e7bdbb', '#f9e7bd88', 'transparent'),
+      waveFrame(.85, 24, 5, '#f9e7bd66', '#f9e7bd44', 'transparent'),
+      waveFrame(1, 28, 7, '#f9e7bd00', '#f9e7bd00', 'transparent'),
+    ], { duration: 1000, delay: index * 150, easing: 'cubic-bezier(.2,.7,.35,1)', fill: 'forwards' }).finished));
     showScreen('result');
-    await glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-in', fill: 'forwards' }).finished;
   } catch {
     if (state.screen === 'brew') showScreen('result');
   } finally {
-    glow.remove();
+    waves.forEach(wave => wave.remove());
     resultTransitioning = false;
   }
 }
@@ -669,7 +809,7 @@ async function saveCurrentPotion() {
   if (!title || !effect) { $('saveError').textContent = '이름과 효과를 모두 적어주세요.'; return; }
   const row = {
     id: state.draftId, created_at: new Date().toISOString(), ...readRecord(), palette: state.palette,
-    ingredients: state.counts, appearance: { bottle: 'potion-hero', palette: state.palette },
+    ingredients: state.counts, appearance: { bottle: '01-round', stopper: stopperIds[strongestEmotionName(state.entries)] || '01-joy', palette: state.palette },
     record_items: getEntries(),
     title, effect, ai_source: state.aiSource,
   };
@@ -680,28 +820,261 @@ async function saveCurrentPotion() {
     state.dirty = false;
     state.cabinetFocusDate = row.record_date;
     showToast('포션을 물약장에 보관했어요.');
-    await openCabinet();
+    showScreen('home');
   } catch (error) {
     $('saveError').textContent = error.message || '저장에 실패했어요. 다시 시도해 주세요.';
   } finally { $('savePotion').disabled = false; }
 }
 
-function releaseDetailPhoto() {
-  for (const url of state.detailUrls) URL.revokeObjectURL(url);
-  state.detailUrls = [];
-  $('detailPhoto').hidden = true;
-  $('detailPhoto').removeAttribute('src');
-  $('detailEntries').replaceChildren();
+function cabinetMotionEnabled() {
+  return state.screen === 'cabinet'
+    && window.matchMedia('(min-width: 1150px) and (prefers-reduced-motion: no-preference)').matches;
+}
+
+function cancelCabinetMotion() {
+  cabinetMotionToken++;
+  clearTimeout(cabinetMotionTimer);
+  delete $('cabinetScreen').dataset.cabinetMotion;
+  if (state.cabinetView === 'calendar') $('potionDetail').hidden = true;
+}
+
+function finishCabinetMotion(hideDetail = false) {
+  const token = ++cabinetMotionToken;
+  clearTimeout(cabinetMotionTimer);
+  cabinetMotionTimer = setTimeout(() => {
+    if (token !== cabinetMotionToken) return;
+    if (hideDetail) setCabinetView('calendar');
+    delete $('cabinetScreen').dataset.cabinetMotion;
+  }, CABINET_MOTION_MS + 30);
+}
+
+function setCabinetView(view) {
+  state.cabinetView = view;
+  $('cabinetScreen').dataset.cabinetView = view;
+  $('potionDetail').hidden = view === 'calendar';
+  $('potionDetail').inert = view === 'calendar';
+}
+
+function resetDetailEdits() {
+  $('detailEditForm').hidden = true;
+  $('detailReadView').hidden = false;
+  $('recordBookEditForm').hidden = true;
+  $('potionDetail').querySelector('.cabinet-record-scroll').hidden = false;
+  $('potionDetail').querySelector('.cabinet-record-actions').hidden = false;
+}
+
+function closeDetail(resetCalendar = true, animate = false) {
+  const closing = animate && state.cabinetView === 'potion' && cabinetMotionEnabled()
+    && $('detailEditForm').hidden && $('recordBookEditForm').hidden;
+  cancelCabinetMotion();
+  if (closing) $('cabinetScreen').dataset.cabinetMotion = 'closing';
+  detailBottleRender++;
+  recordBookRender++;
+  recordBookUrls.forEach(url => URL.revokeObjectURL(url));
+  recordBookUrls = [];
+  state.selectedPotion = null;
+  if (closing) $('potionDetail').inert = true;
+  else setCabinetView('calendar');
+  delete $('potionDetail').dataset.recordId;
+  delete $('cabinetScreen').dataset.detailOpen;
+  resetDetailEdits();
+  if (resetCalendar && potionCabinet) potionCabinet.setPotions(state.potions);
+  if (closing) finishCabinetMotion(true);
+}
+
+function mediaFormatLabel(entry) {
+  const url = usableUrl(entry.url || entry.link || '');
+  const candidates = [entry.name, entry.photo_path, entry.media_path, url && new URL(url).pathname];
+  for (const candidate of candidates) {
+    const extension = /\.([a-z0-9]{1,8})$/i.exec(candidate || '')?.[1]?.toUpperCase();
+    if (extension && extension !== 'BIN') return extension;
+  }
+  const mime = (entry.mime || entry.blob?.type || '').split(';')[0].toLowerCase();
+  const known = { 'image/jpeg': 'JPG', 'image/png': 'PNG', 'image/webp': 'WEBP', 'image/gif': 'GIF',
+    'image/avif': 'AVIF', 'audio/mpeg': 'MP3', 'audio/mp4': 'M4A', 'audio/x-m4a': 'M4A',
+    'audio/wav': 'WAV', 'audio/webm': 'WEBM', 'audio/ogg': 'OGG', 'audio/flac': 'FLAC',
+    'video/mp4': 'MP4', 'video/quicktime': 'MOV', 'video/webm': 'WEBM' };
+  return known[mime] || (url ? 'LINK' : '');
+}
+
+function recordBookEntry(entry, index) {
+  const article = document.createElement('article');
+  article.className = `cabinet-record-entry${entry.kind === 'text' ? ' is-text' : ''}`;
+  const top = document.createElement('div'); top.className = 'cabinet-entry-top';
+  const heading = document.createElement('strong'); heading.textContent = `${index + 1}. ${entry.time || '시간 미상'}`;
+  const meta = document.createElement('span');
+  meta.textContent = mediaKinds[entry.kind]?.label || '기록';
+  top.append(heading, meta);
+  const layout = document.createElement('div'); layout.className = 'cabinet-entry-layout';
+  const left = document.createElement('div'); left.className = 'cabinet-entry-left';
+  if (entry.kind !== 'text') {
+    const media = document.createElement('div'); media.className = 'cabinet-entry-media';
+    const mediaContent = document.createElement('div'); mediaContent.className = 'cabinet-entry-media-content';
+    mediaContent.textContent = entry.name || mediaKinds[entry.kind]?.label || '첨부 매체';
+    const mediaActions = document.createElement('div'); mediaActions.className = 'cabinet-entry-media-actions';
+    const mediaEdit = document.createElement('button'); mediaEdit.type = 'button'; mediaEdit.className = 'cabinet-entry-media-action is-edit';
+    mediaEdit.textContent = '수정'; mediaEdit.setAttribute('aria-label', `${index + 1}번째 첨부 매체 수정`);
+    mediaEdit.addEventListener('click', () => editRecordEntry(index));
+    const mediaDelete = document.createElement('button'); mediaDelete.type = 'button'; mediaDelete.className = 'cabinet-entry-media-action is-delete';
+    mediaDelete.textContent = '삭제'; mediaDelete.setAttribute('aria-label', `${index + 1}번째 첨부 매체 삭제`);
+    mediaDelete.addEventListener('click', () => deleteRecordAttachment(index, mediaDelete));
+    mediaActions.append(mediaEdit, mediaDelete);
+    const format = document.createElement('span'); format.className = 'cabinet-entry-media-format';
+    format.textContent = mediaFormatLabel(entry);
+    format.hidden = !format.textContent;
+    media.append(mediaContent, format, mediaActions);
+    left.append(media);
+    const url = usableUrl(entry.url || entry.link || '');
+    if (url) {
+      const link = document.createElement('a'); link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = entry.name || url; mediaContent.replaceChildren(link);
+    } else if (entry.blob || entry.photo_path || entry.media_path) {
+      const token = recordBookRender;
+      itemUrlFor(entry).then(src => {
+        if (!src) return;
+        if (token !== recordBookRender || !mediaContent.isConnected) { URL.revokeObjectURL(src); return; }
+        recordBookUrls.push(src);
+        let element;
+        if (entry.kind === 'photo') { element = document.createElement('img'); element.alt = entry.name || '기록 사진'; element.loading = 'lazy'; }
+        else if (entry.kind === 'video') { element = document.createElement('video'); element.controls = true; element.preload = 'none'; }
+        else if (entry.kind === 'voice' || entry.kind === 'music') { element = document.createElement('audio'); element.controls = true; element.preload = 'none'; }
+        else { element = document.createElement('a'); element.download = entry.name || '첨부 파일'; element.textContent = entry.name || '첨부 파일 열기'; }
+        if (element.tagName === 'A') element.href = src; else element.src = src;
+        mediaContent.replaceChildren(element);
+      }).catch(() => { mediaContent.textContent = '첨부 매체를 불러오지 못했어요.'; });
+    }
+  }
+  const tags = document.createElement('div'); tags.className = 'cabinet-entry-tags';
+  if (entry.mood) {
+    const axis = emotionAxes.find(item => item.name === entry.mood);
+    const strength = Math.max(1, Math.min(4, Math.round(Number(entry.intensity) || 1)));
+    const mood = document.createElement('span'); mood.className = 'cabinet-entry-chip cabinet-entry-mood';
+    mood.textContent = axis ? emotionLevel(entry.mood, strength) : entry.mood;
+    mood.title = entry.mood;
+    mood.style.backgroundColor = axis?.colors[strength - 1] || '#ead5b7';
+    if (strength === 3) mood.style.color = '#0a0807';
+    if (strength === 4) mood.style.color = '#fff8ec';
+    tags.append(mood);
+  }
+  if (entry.weather?.trim()) {
+    const weather = entry.weather.trim();
+    const icon = { 맑음: '☀️', 흐림: '☁️', 비: '🌧️', 눈: '❄️', 바람: '💨' }[weather] || '🌤️';
+    const chip = document.createElement('span'); chip.className = 'cabinet-entry-chip';
+    chip.textContent = `${icon} ${weather}`;
+    tags.append(chip);
+  }
+  if (entry.companions?.trim()) {
+    const chip = document.createElement('span'); chip.className = 'cabinet-entry-chip';
+    chip.textContent = `👤 ${entry.companions.trim()}`;
+    tags.append(chip);
+  }
+  const story = document.createElement('div'); story.className = 'cabinet-entry-story';
+  story.textContent = entry.story || '이 항목에 적힌 이야기가 없어요.';
+  if (entry.kind === 'text') layout.append(tags, story);
+  else { left.append(tags); layout.append(left, story); }
+  const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'cabinet-entry-edit';
+  edit.textContent = '수정'; edit.setAttribute('aria-label', `${index + 1}번째 기록 수정`);
+  edit.addEventListener('click', () => editRecordEntry(index));
+  article.append(top, layout, edit);
+  return article;
+}
+
+function recordEntriesFor(record) {
+  if (record.record_items?.length) return record.record_items;
+  return [{ id: record.id, kind: record.photo_path || record.photo_blob ? 'photo' : 'text',
+    photo_path: record.photo_path || null, blob: record.photo_blob || null,
+    date: record.record_date, time: record.record_time, mood: record.emotion, story: record.story || '' }];
+}
+
+function renderRecordBook(record) {
+  recordBookRender++;
+  recordBookUrls.forEach(url => URL.revokeObjectURL(url));
+  recordBookUrls = [];
+  $('recordBookTitle').textContent = record.title;
+  const sameDay = potionsOnDate(record.record_date);
+  $('recordBookNumber').textContent = `${Math.max(0, sameDay.findIndex(item => item.id === record.id)) + 1}번째 기록`;
+  const diaryDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(record.record_date || '');
+  $('recordBookDate').textContent = diaryDate ? `${diaryDate[1]}.${diaryDate[2]}.${diaryDate[3]}` : '날짜 미상';
+  const createdAt = new Date(record.created_at || '');
+  $('recordBookCreated').textContent = Number.isNaN(createdAt.getTime()) ? ''
+    : `작성 ${new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(createdAt)}`;
+  $('recordBookEffect').textContent = record.effect || '';
+  const ingredientList = $('recordBookIngredients'); ingredientList.replaceChildren();
+  for (const [key, count] of Object.entries(record.ingredients || {})) {
+    if (!ingredients[key] || Number(count) <= 0) continue;
+    const card = document.createElement('div'); card.className = 'cabinet-ingredient-card';
+    const img = document.createElement('img'); img.src = ingredients[key].art; img.alt = ''; img.loading = 'lazy';
+    const title = document.createElement('strong'); title.textContent = ingredients[key].name;
+    const amount = document.createElement('span'); amount.textContent = `${count}개`;
+    card.append(img, title, amount); ingredientList.append(card);
+  }
+  if (!ingredientList.children.length) {
+    const empty = document.createElement('p'); empty.textContent = '이 포션에 남은 재료 정보가 없어요.'; ingredientList.append(empty);
+  }
+  const entries = recordEntriesFor(record);
+  $('recordBookEntries').replaceChildren(...entries.map(recordBookEntry));
+  $('recordBookFavorite').setAttribute('aria-pressed', String(!!record.is_favorite));
+  $('recordBookFavorite').textContent = record.is_favorite ? '★ 즐겨찾기' : '☆ 즐겨찾기';
+  $('potionDetail').querySelector('.cabinet-record-scroll').scrollTop = 0;
+}
+
+function editRecordEntry(index) {
+  const record = state.selectedPotion;
+  if (!record) return;
+  state.editingPotion = record;
+  state.entries = recordEntriesFor(record).map(item => ({ ...item }));
+  state.pageCount = state.entries.length;
+  $('journalScreen').dataset.editingRecord = 'true';
+  $('cancelRecordEdit').hidden = false;
+  loadEntry(index);
+  state.dirty = false;
+  showScreen('journal');
+  setBookPage(1);
+}
+
+async function deleteRecordAttachment(index, button) {
+  const record = state.selectedPotion;
+  const entries = record ? recordEntriesFor(record) : [];
+  const entry = entries[index];
+  if (!entry || entry.kind === 'text' || !window.confirm('이 항목의 첨부 매체를 삭제할까요? 이야기는 남습니다.')) return;
+  button.disabled = true;
+  const textEntry = {
+    id: entry.id || crypto.randomUUID(), kind: 'text', date: entry.date || record.record_date,
+    time: entry.time || record.record_time, story: entry.story || '', mood: entry.mood || record.emotion,
+    intensity: entry.intensity, weather: entry.weather || '', companions: entry.companions || '',
+  };
+  try {
+    const saved = await updatePotionRecordItems(record, entries.map((item, itemIndex) => itemIndex === index ? textEntry : item), state.user);
+    Object.assign(record, saved);
+    if (state.selectedPotion === record) renderRecordBook(record);
+    showToast('첨부 매체를 삭제했어요. 이야기는 남아 있어요.');
+  } catch (error) {
+    button.disabled = false;
+    showToast(error.message || '첨부 매체를 삭제하지 못했어요.');
+  }
+}
+
+function potionsOnDate(key) {
+  return state.potions
+    .filter(record => (record.record_date || record.created_at?.slice(0, 10)) === key)
+    .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))
+      || String(a.id || '').localeCompare(String(b.id || '')));
+}
+
+function orderedPotions() {
+  return [...state.potions].sort((a, b) =>
+    String(a.record_date || a.created_at?.slice(0, 10) || '').localeCompare(String(b.record_date || b.created_at?.slice(0, 10) || ''))
+    || String(a.created_at || '').localeCompare(String(b.created_at || ''))
+    || String(a.id || '').localeCompare(String(b.id || '')));
 }
 
 async function openCabinet() {
   if (storeMode === 'cloud' && !state.user) { openAccount(); return; }
   if (!state.profile) { showScreen('registration'); return; }
   if (!leavingDraft()) return;
-  state.selectedPotion = null;
-  $('potionDetail').hidden = true;
-  releaseDetailPhoto();
+  closeDetail(false);
   showScreen('cabinet');
+  getPotionCabinet().setPotions([]);
   try {
     state.potions = await listPotions(state.user);
     getPotionCabinet().setPotions(state.potions, { focusDate: state.cabinetFocusDate });
@@ -710,82 +1083,84 @@ async function openCabinet() {
   catch { showToast('물약장을 불러오지 못했어요. 다시 시도해 주세요.'); }
 }
 
-async function openDetail(record) {
-  state.selectedPotion = record;
-  $('potionDetail').dataset.ready = 'false';
-  $('potionDetail').hidden = false;
-  $('detailTitle').textContent = record.title;
-  $('detailDate').textContent = `${record.record_date} ${record.record_time} · ${record.emotion}`;
-  $('detailEffect').textContent = `효과: ${record.effect}`;
-  $('detailStory').textContent = record.story || '이날은 짧은 이야기를 남기지 않았어요.';
-  $('detailIngredients').textContent = `재료: ${describeIngredients(record.ingredients || {})}`;
-  updateFavoriteButton(record);
-  releaseDetailPhoto();
-  const items = Array.isArray(record.record_items) ? record.record_items : [];
-  $('detailStory').hidden = items.length > 0;
-  if (items.length) {
-    for (const [index, item] of items.entries()) {
-      if (!mediaKinds[item.kind]) continue;
-      const card = document.createElement('section'); card.className = 'detail-entry';
-      const heading = document.createElement('h4'); heading.textContent = `${index + 1}. ${mediaKinds[item.kind].label}`;
-      const meta = document.createElement('p'); meta.textContent = [item.date || record.record_date, item.time, item.mood, item.weather, item.companions && `함께한 사람: ${item.companions}`].filter(Boolean).join(' · ');
-      card.append(heading, meta);
-      if (item.story) { const story = document.createElement('p'); story.textContent = item.story; card.append(story); }
-      if (item.url && usableUrl(item.url)) {
-        const link = document.createElement('a'); link.href = usableUrl(item.url); link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = item.url;
-        card.append(link);
-      }
-      if (item.kind === 'location' && Number.isFinite(item.lat) && Number.isFinite(item.lon)) {
-        const lat = item.lat, lon = item.lon, delta = .008;
-        const map = document.createElement('iframe'); map.loading = 'lazy'; map.title = `${index + 1}번 기록의 지도`;
-        map.referrerPolicy = 'no-referrer';
-        map.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lon-delta},${lat-delta},${lon+delta},${lat+delta}&layer=mapnik&marker=${lat},${lon}`;
-        card.append(map);
-        const mapLink = document.createElement('a');
-        mapLink.href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
-        mapLink.target = '_blank'; mapLink.rel = 'noopener noreferrer'; mapLink.textContent = '지도를 새 창에서 열기';
-        card.append(mapLink);
-      }
-      $('detailEntries').append(card);
-      if (item.blob || item.photo_path || item.media_path) {
-        try {
-          const url = await itemUrlFor(item);
-          if (state.selectedPotion !== record) { if (url) URL.revokeObjectURL(url); return; }
-          if (url) {
-            state.detailUrls.push(url);
-            const media = ['photo', 'video', 'voice', 'music'].includes(item.kind) ? document.createElement(item.kind === 'photo' ? 'img' : item.kind === 'video' ? 'video' : 'audio') : document.createElement('a');
-            media.src = url;
-            if (item.kind === 'photo') media.alt = item.name || '기록 사진';
-            else if (item.kind === 'file') { media.href = url; media.download = item.name || '첨부 파일'; media.textContent = `${item.name || '첨부 파일'} 내려받기`; }
-            else media.controls = true;
-            card.append(media);
-            if (item.kind !== 'file') {
-              const download = document.createElement('a'); download.href = url; download.download = item.name || '첨부 파일';
-              download.textContent = '첨부 파일 내려받기'; card.append(download);
-            }
-          }
-        } catch (error) { showToast(error.message); }
-      }
-    }
-    $('potionDetail').dataset.ready = 'true';
-    if (window.matchMedia('(max-width: 700px)').matches) $('potionDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
-  }
-  try {
-    const url = await photoUrlFor(record);
-    if (state.selectedPotion !== record) { if (url) URL.revokeObjectURL(url); return; }
-    if (url) { state.detailUrls.push(url); $('detailPhoto').src = url; $('detailPhoto').hidden = false; }
-  } catch (error) { showToast(error.message); }
-  $('potionDetail').dataset.ready = 'true';
-  if (window.matchMedia('(max-width: 700px)').matches) $('potionDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+function updateDetailNavigation() {
+  const record = state.selectedPotion;
+  const ordered = orderedPotions();
+  const index = ordered.findIndex(item => item.id === record?.id);
+  const editing = !$('detailEditForm').hidden || !$('recordBookEditForm').hidden;
+  $('detailPrevious').hidden = index <= 0;
+  $('detailNext').hidden = index < 0 || index >= ordered.length - 1;
+  $('detailPrevious').disabled = editing;
+  $('detailNext').disabled = editing;
+  $('recordBookPrevious').disabled = index <= 0 || editing;
+  $('recordBookNext').disabled = index < 0 || index >= ordered.length - 1 || editing;
+  $('detailRecipe').disabled = editing;
 }
 
+function openDetail(record) {
+  if (!record) return;
+  const reversingClose = $('cabinetScreen').dataset.cabinetMotion === 'closing';
+  if (reversingClose) {
+    cancelCabinetMotion();
+    $('cabinetScreen').dataset.cabinetMotion = 'opening';
+  }
+  const opening = state.cabinetView === 'calendar' && cabinetMotionEnabled();
+  if (state.cabinetView === 'calendar') cancelCabinetMotion();
+  if (opening) {
+    $('cabinetScreen').dataset.cabinetMotion = 'opening';
+    $('potionDetail').hidden = false;
+    $('potionDetail').getBoundingClientRect();
+  }
+  state.selectedPotion = record;
+  setCabinetView(state.cabinetView === 'recipe' ? 'recipe' : 'potion');
+  $('potionDetail').dataset.recordId = record.id;
+  $('cabinetScreen').dataset.detailOpen = 'true';
+  resetDetailEdits();
+  $('detailEditError').textContent = '';
+  $('detailTitle').textContent = record.title;
+  $('detailDate').textContent = [record.record_date, record.record_time, record.emotion].filter(Boolean).join(' · ');
+  $('detailEffect').textContent = record.effect;
+  if (state.cabinetView === 'recipe') renderRecordBook(record);
+  updateFavoriteButton(record);
+  updateDetailNavigation();
+  const renderId = ++detailBottleRender;
+  const appearance = record.appearance || {};
+  $('detailBottle').style.opacity = '0';
+  $('detailBottle').style.visibility = 'visible';
+  renderBottle($('detailBottle'), appearance.bottle, appearance.stopper, appearance.palette || record.palette || [],
+    () => renderId === detailBottleRender && state.selectedPotion?.id === record.id)
+    .then(async () => {
+      if (renderId !== detailBottleRender) return;
+      await Promise.all([...$('detailBottle').querySelectorAll('img')].filter(image => image.src)
+        .map(image => image.decode().catch(() => {})));
+      if (renderId === detailBottleRender) $('detailBottle').style.opacity = '1';
+    })
+    .catch(error => { if (renderId === detailBottleRender) showToast(error.message || '물약병을 불러오지 못했어요.'); });
+  $('detailBottle').setAttribute('aria-label', `${record.title} 물약병`);
+  if (opening || reversingClose) finishCabinetMotion();
+  if (window.matchMedia('(max-width: 999px)').matches) window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function moveDetail(offset) {
+  const record = state.selectedPotion;
+  if (!record || !$('detailEditForm').hidden || !$('recordBookEditForm').hidden) return;
+  const ordered = orderedPotions();
+  const index = ordered.findIndex(item => item.id === record.id);
+  const next = ordered[index + offset];
+  if (next) {
+    openDetail(next);
+    getPotionCabinet().setPotions(state.potions, { focusDate: next.record_date });
+  }
+}
 function updateFavoriteButton(record) {
   const favorite = !!record.is_favorite;
   const button = $('detailFavorite');
   button.setAttribute('aria-pressed', String(favorite));
+  button.setAttribute('aria-label', favorite ? '즐겨찾기 해제' : '즐겨찾기');
   button.querySelector('img').src = favorite ? '/candlelit/cabinet-star-gold.webp' : '/candlelit/cabinet-star-silver.webp';
   button.querySelector('span').textContent = favorite ? '즐겨찾기 해제' : '즐겨찾기';
+  $('recordBookFavorite').setAttribute('aria-pressed', String(favorite));
+  $('recordBookFavorite').textContent = favorite ? '★ 즐겨찾기' : '☆ 즐겨찾기';
 }
 
 async function refreshAccount() {
@@ -809,8 +1184,8 @@ async function refreshAccount() {
   $('signInButton').hidden = storeMode !== 'cloud' || !!state.user;
   $('signOutButton').hidden = storeMode !== 'cloud' || !state.user;
   $('deleteAccountButton').hidden = storeMode === 'unconfigured' || (storeMode === 'cloud' && !state.user);
-  $('homeNav').hidden = state.screen === 'home' || state.screen === 'registration' || state.screen === 'journal' || state.screen === 'ingredients' || state.screen === 'process' || state.screen === 'cabinet';
-  $('accountButton').hidden = state.screen === 'home' || state.screen === 'journal' || state.screen === 'ingredients' || state.screen === 'process' || state.screen === 'cabinet';
+  $('homeNav').hidden = state.screen === 'home' || state.screen === 'registration' || state.screen === 'journal' || state.screen === 'ingredients' || state.screen === 'process' || state.screen === 'result' || state.screen === 'cabinet';
+  $('accountButton').hidden = state.screen === 'home' || state.screen === 'journal' || state.screen === 'ingredients' || state.screen === 'process' || state.screen === 'result' || state.screen === 'cabinet';
   $('deleteAccountButton').textContent = storeMode === 'demo' ? '모든 기록 삭제' : '계정과 모든 기록 삭제';
   $('accountButton').textContent = storeMode !== 'cloud' ? '설정' : state.user ? '내 계정' : '계정';
   $('accountHeading').textContent = storeMode === 'cloud' ? '공방 계정' : '공방 설정';
@@ -894,6 +1269,18 @@ function bindEvents() {
     if (!(state.entryIndex === state.entries.length && state.entries.length && !editorHasContent()) && !commitEntry()) return;
     $('finishJournalButton').disabled = true;
     try {
+      if (state.editingPotion) {
+        const editedId = state.editingPotion.id;
+        const saved = await updatePotionRecordItems(state.editingPotion, getEntries(), state.user);
+        state.dirty = false;
+        state.editingPotion = null;
+        delete $('journalScreen').dataset.editingRecord;
+        $('cancelRecordEdit').hidden = true;
+        await openCabinet();
+        openDetail(state.potions.find(item => item.id === editedId) || saved);
+        showToast('기록을 수정했어요.');
+        return;
+      }
       const previousRecords = await listPotions(state.user);
       state.materialKeys = matchedIngredientKeys(getEntries(), previousRecords);
       state.counts = Object.fromEntries(state.materialKeys.map(key => [key, 1]));
@@ -903,15 +1290,23 @@ function bindEvents() {
       $('entryError').textContent = '이전 기록을 불러오지 못해 재료를 확인할 수 없어요. 다시 시도해 주세요.';
     } finally { $('finishJournalButton').disabled = false; }
   });
+  $('cancelRecordEdit').addEventListener('click', async () => {
+    const editedId = state.editingPotion?.id;
+    state.dirty = false;
+    state.editingPotion = null;
+    delete $('journalScreen').dataset.editingRecord;
+    $('cancelRecordEdit').hidden = true;
+    await openCabinet();
+    const record = state.potions.find(item => item.id === editedId);
+    if (record) openDetail(record);
+  });
   $('ingredientsBack').addEventListener('click', () => { showScreen('journal'); setBookPage(2); });
   window.addEventListener('resize', () => { if (state.screen === 'journal') setBookPage(Number($('book').dataset.page || 1)); });
   $('prepareButton').addEventListener('click', () => {
     state.order = [...state.materialKeys];
     state.processRemaining = state.order.map((key, index) => ({ key, index }));
     state.processPage = 0; state.processBusy = false;
-    $('processCauldron').style.removeProperty('--liquid');
-    $('processCauldron').style.removeProperty('--liquid-2');
-    $('processCauldron').style.removeProperty('--liquid-3');
+    setPotionColors($('processCauldron'), startingWater);
     renderProcess(); showScreen('process');
   });
   $('processPrevious').addEventListener('click', () => { state.processPage--; renderProcess(); });
@@ -973,7 +1368,125 @@ function bindEvents() {
   });
   $('finishButton').addEventListener('click', prepareResult);
   $('savePotion').addEventListener('click', saveCurrentPotion);
-  $('closeDetail').addEventListener('click', () => { state.selectedPotion = null; $('potionDetail').hidden = true; releaseDetailPhoto(); });
+  $('potionCabinet').addEventListener('click', event => {
+    if (event.target.closest('.cabinet-prev, .cabinet-next')) {
+      if (state.selectedPotion) closeDetail(false);
+      return;
+    }
+    const dayButton = event.target.closest('.cabinet-day.is-date');
+    if (!dayButton || !$('potionCabinet').contains(dayButton)) return;
+    const year = Number($('potionCabinet').querySelector('.cabinet-year')?.textContent);
+    const month = Number($('potionCabinet').querySelector('.cabinet-month')?.textContent);
+    const day = Number(dayButton.querySelector('span')?.textContent);
+    if (!year || !month || !day) return;
+    const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const first = potionsOnDate(key)[0];
+    if (first) openDetail(first);
+    else if (state.selectedPotion) closeDetail(false, true);
+  }, true);
+  $('closeDetail').addEventListener('click', () => closeDetail(false, true));
+  $('closeRecipe').addEventListener('click', () => {
+    recordBookRender++;
+    recordBookUrls.forEach(url => URL.revokeObjectURL(url));
+    recordBookUrls = [];
+    resetDetailEdits();
+    setCabinetView('potion');
+    updateDetailNavigation();
+    $('detailRecipe').focus();
+  });
+  $('detailRecipe').addEventListener('click', () => {
+    if (!state.selectedPotion || !$('detailEditForm').hidden) return;
+    setCabinetView('recipe');
+    renderRecordBook(state.selectedPotion);
+    $('closeRecipe').focus();
+  });
+  $('detailPrevious').addEventListener('click', () => moveDetail(-1));
+  $('detailNext').addEventListener('click', () => moveDetail(1));
+  $('recordBookPrevious').addEventListener('click', () => moveDetail(-1));
+  $('recordBookNext').addEventListener('click', () => moveDetail(1));
+  $('recordIngredientsPrevious').addEventListener('click', () => $('recordBookIngredients').scrollBy({ left: -$('recordBookIngredients').clientWidth * .8, behavior: 'smooth' }));
+  $('recordIngredientsNext').addEventListener('click', () => $('recordBookIngredients').scrollBy({ left: $('recordBookIngredients').clientWidth * .8, behavior: 'smooth' }));
+  $('recordBookFavorite').addEventListener('click', () => $('detailFavorite').click());
+  $('recordBookEdit').addEventListener('click', () => {
+    const record = state.selectedPotion;
+    if (!record) return;
+    $('recordBookTitleInput').value = record.title;
+    $('recordBookEffectInput').value = record.effect;
+    $('recordBookEditError').textContent = '';
+    $('potionDetail').querySelector('.cabinet-record-scroll').hidden = true;
+    $('potionDetail').querySelector('.cabinet-record-actions').hidden = true;
+    $('recordBookEditForm').hidden = false;
+    updateDetailNavigation();
+    $('recordBookTitleInput').focus();
+  });
+  $('detailEdit').addEventListener('click', () => {
+    const record = state.selectedPotion;
+    if (!record) return;
+    $('detailEffectInput').value = record.effect;
+    $('detailEditError').textContent = '';
+    $('detailReadView').hidden = true;
+    $('detailEditForm').hidden = false;
+    updateDetailNavigation();
+    $('detailEffectInput').focus();
+  });
+  $('detailCancel').addEventListener('click', () => {
+    $('detailEditForm').hidden = true;
+    $('detailReadView').hidden = false;
+    updateDetailNavigation();
+    $('detailEdit').focus();
+  });
+  $('detailEditForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const record = state.selectedPotion;
+    if (!record) return;
+    const saveButton = $('detailSave');
+    saveButton.disabled = true;
+    $('detailEditError').textContent = '';
+    try {
+      const saved = await updatePotionCopy(record, record.title, $('detailEffectInput').value, state.user);
+      record.title = saved.title;
+      record.effect = saved.effect;
+      $('detailTitle').textContent = saved.title;
+      $('detailEffect').textContent = saved.effect;
+      $('recordBookEffect').textContent = saved.effect;
+      $('detailEditForm').hidden = true;
+      $('detailReadView').hidden = false;
+      updateDetailNavigation();
+      $('detailEdit').focus();
+      showToast('포션 정보를 수정했어요.');
+    } catch (error) {
+      $('detailEditError').textContent = error.message || '수정하지 못했어요. 다시 시도해 주세요.';
+    } finally { saveButton.disabled = false; }
+  });
+  $('recordBookCancel').addEventListener('click', () => {
+    resetDetailEdits();
+    updateDetailNavigation();
+    $('recordBookEdit').focus();
+  });
+  $('recordBookEditForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const record = state.selectedPotion;
+    if (!record) return;
+    const saveButton = $('recordBookSave');
+    saveButton.disabled = true;
+    $('recordBookEditError').textContent = '';
+    try {
+      const saved = await updatePotionCopy(record, $('recordBookTitleInput').value, $('recordBookEffectInput').value, state.user);
+      record.title = saved.title;
+      record.effect = saved.effect;
+      $('detailTitle').textContent = saved.title;
+      $('detailEffect').textContent = saved.effect;
+      $('detailBottle').setAttribute('aria-label', `${saved.title} 물약병`);
+      $('recordBookTitle').textContent = saved.title;
+      $('recordBookEffect').textContent = saved.effect;
+      resetDetailEdits();
+      updateDetailNavigation();
+      $('recordBookEdit').focus();
+      showToast('포션 정보를 수정했어요.');
+    } catch (error) {
+      $('recordBookEditError').textContent = error.message || '포션 정보를 수정하지 못했어요. 다시 시도해 주세요.';
+    } finally { saveButton.disabled = false; }
+  });
   $('detailFavorite').addEventListener('click', async () => {
     const record = state.selectedPotion;
     if (!record) return;
@@ -992,9 +1505,20 @@ function bindEvents() {
     }
   });
   $('deletePotion').addEventListener('click', async () => {
-    if (!state.selectedPotion || !window.confirm('이 포션과 첨부 파일을 삭제할까요?')) return;
-    try { await removePotion(state.selectedPotion); state.selectedPotion = null; $('potionDetail').hidden = true; releaseDetailPhoto(); state.potions = await listPotions(state.user); getPotionCabinet().setPotions(state.potions); showToast('포션을 삭제했습니다.'); }
-    catch (error) { showToast(error.message || '삭제하지 못했어요.'); }
+    const record = state.selectedPotion;
+    if (!record || !window.confirm('이 포션과 첨부 파일을 삭제할까요?')) return;
+    const button = $('deletePotion');
+    button.disabled = true;
+    let deleteError;
+    try { await removePotion(record); }
+    catch (error) { deleteError = error; }
+    try {
+      state.potions = await listPotions(state.user);
+      getPotionCabinet().setPotions(state.potions);
+      if (!state.potions.some(item => item.id === record.id)) closeDetail(false);
+      showToast(deleteError?.message || '포션을 삭제했습니다.');
+    } catch (error) { showToast(deleteError?.message || error.message || '삭제 후 목록을 갱신하지 못했어요.'); }
+    finally { button.disabled = false; }
   });
   window.addEventListener('beforeunload', event => { if (state.dirty) { event.preventDefault(); event.returnValue = ''; } });
   if (supabase) supabase.auth.onAuthStateChange(event => {
@@ -1005,24 +1529,30 @@ function bindEvents() {
 
 renderEmotions();
 bindEvents();
-refreshAccount();
-
-const cursorLight = $('cursorLight');
-if (window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
-  let cursorFrame = 0;
-  let cursorX = 0;
-  let cursorY = 0;
-  document.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-    if (state.screen === 'home') { cursorLight.hidden = true; return; }
-    cursorX = event.clientX;
-    cursorY = event.clientY;
-    cursorLight.hidden = false;
-    if (cursorFrame) return;
-    cursorFrame = requestAnimationFrame(() => {
-      cursorLight.style.transform = `translate3d(${cursorX - 101}px, ${cursorY - 101}px, 0)`;
-      cursorFrame = 0;
-    });
-  }, { passive: true });
-  document.addEventListener('pointerleave', () => { cursorLight.hidden = true; });
+async function startApp() {
+  if (!cabinetPreview) { await refreshAccount(); return; }
+  try {
+    const { prepareCabinetPreview, previewDate } = await import('./cabinet-preview.js');
+    state.cabinetFocusDate = await prepareCabinetPreview();
+    await refreshAccount();
+    await openCabinet();
+    const first = potionsOnDate(previewDate)[0];
+    if (first) openDetail(first);
+  } catch (error) {
+    console.error('물약장 체험 페이지를 준비하지 못했습니다.', error);
+    await refreshAccount();
+    showToast(error.message || '물약장 체험 페이지를 준비하지 못했어요.');
+  }
 }
+startApp();
+
+let fireflyRequested = false;
+function loadFireflyCursor(event) {
+  if (fireflyRequested || (event.pointerType !== 'mouse' && event.pointerType !== 'pen')) return;
+  fireflyRequested = true;
+  document.removeEventListener('pointermove', loadFireflyCursor);
+  const pointer = { x: event.clientX, y: event.clientY };
+  import('./firefly-cursor.jsx').then(({ mountFireflyCursor }) => mountFireflyCursor(pointer))
+    .catch(error => console.error('반딧불 커서 빛을 불러오지 못했습니다.', error));
+}
+document.addEventListener('pointermove', loadFireflyCursor, { passive: true });

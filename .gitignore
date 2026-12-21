@@ -11,6 +11,11 @@
 /web/public/candlelit/
 /web/public/figma-home/
 /web/public/figma-brew/
+/assets/potions.zip
+/assets/potions/sm/
+/assets/potions/convert_10.py
+/.vscode/
+/check-grid.html
 /dist/
 /tests/artifacts/
 /node_modules/

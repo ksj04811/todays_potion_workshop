@@ -5,8 +5,8 @@ export const ingredientRuleOrder = [
   'phoenixAsh', 'lavender', 'amber', 'moonstone',
 ];
 
-const positiveMoods = new Set(['기쁨', '신뢰', '기대', '애정·유대']);
-const negativeMoods = new Set(['두려움', '슬픔', '혐오', '분노', '실망·좌절', '위축·수치']);
+const positiveMoods = new Set(['기쁨', '신뢰', '기대', '애정']);
+const negativeMoods = new Set(['두려움', '슬픔', '혐오', '분노', '좌절', '위축']);
 const dayMilliseconds = 24 * 60 * 60 * 1000;
 
 function dayNumber(value) {

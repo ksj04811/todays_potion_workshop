@@ -29,7 +29,7 @@ function source(name) {
   return entry.getData();
 }
 
-async function writeWebp(name, sourceName, width, quality = 78) {
+async function writeWebp(name, sourceName, width, quality = 78, height) {
   const target = path.join(outputDir, name);
   await fs.mkdir(path.dirname(target), { recursive: true });
   const input = sourceName.startsWith('figma:')
@@ -41,10 +41,10 @@ async function writeWebp(name, sourceName, width, quality = 78) {
     : sourceName.startsWith('asset:')
     ? await fs.readFile(path.join(importedAssetDir, sourceName.slice(6)))
     : source(sourceName);
-  await sharp(input)
-    .resize({ width, withoutEnlargement: true })
-    .webp({ quality, effort: 6 })
-    .toFile(target);
+  const image = sharp(input);
+  if (height) image.resize(width, height, { fit: 'fill' });
+  else image.resize({ width, withoutEnlargement: true });
+  await image.webp({ quality, effort: 6 }).toFile(target);
   const stat = await fs.stat(target);
   console.log(`${name}\t${Math.round(stat.size / 1024)} KiB`);
 }
@@ -82,11 +82,7 @@ const assets = [
   ['toadstool.webp', 'icons_xl/ing_toadstool.png', 240, 84],
   ['pot-strength.webp', 'icons_xl/pot_strength.png', 120, 84],
   ['envelope.webp', 'decos/envelope.png', 120, 84],
-  ['btn-slate.webp', 'buttons/btn_slate.png', 276, 88],
-  ['btn-slate-hover.webp', 'buttons/btn_slate_hover.png', 276, 88],
-  ['btn-slate-pressed.webp', 'buttons/btn_slate_pressed.png', 276, 88],
-  ['btn-slate-disabled.webp', 'buttons/btn_slate_disabled.png', 276, 88],
-  [figmaButtonStates.output, 'figma-button:btn-slate-borderless.png', 364, 88],
+  [figmaButtonStates.output, 'figma-button:btn-slate-light.png', 182, 88, 53],
   ['panel-paper.webp', 'panels/panel_paper.png', 220, 86],
   ['note-square.webp', 'decos/note_square.png', 480, 84],
   ['note-tall.webp', 'decos/note_tall.png', 420, 84],
@@ -96,7 +92,7 @@ const assets = [
   ['google-signin.webp', 'mockup:google-signin.png', 180, 92],
 ];
 
-const mockupSvgExports = ['snow-far.svg', 'snow-mid.svg', 'snow-near.svg', 'cursor-light.svg'];
+const mockupSvgExports = ['snow-far.svg', 'snow-mid.svg', 'snow-near.svg'];
 const figmaHomeSvgExports = [
   'cauldron-interior.svg', 'journal-fog.svg', 'journal-amber.svg',
   'journal-ripple-outer.svg', 'journal-ripple-inner.svg',
@@ -116,27 +112,16 @@ function sliceRule([left, top, right, bottom]) {
 }
 
 function buildSlicesCss() {
-  const button = sliceBorder('buttons/btn_slate.slice.json');
-  const buttonStates = ['hover', 'pressed', 'disabled'];
-  for (const state of buttonStates) {
-    const variant = sliceBorder(`buttons/btn_slate_${state}.slice.json`);
-    if (variant.some((value, index) => value !== button[index])) throw new Error(`버튼 상태의 9-slice JSON이 다릅니다: ${state}`);
-  }
   const paper = sliceBorder('panels/panel_paper.slice.json');
-  const buttonWidths = button.map(value => `${(value * 53 / 116).toFixed(2)}px`);
   const [left, top, right, bottom] = figmaButtonStates.border;
-  const target = `.sprite-button.${figmaButtonStates.className}`;
+  const target = `.${figmaButtonStates.className}`;
   const stateCss = Object.entries(figmaButtonStates.states).map(([state, values]) => {
     const selector = state === 'default' ? target : state === 'hover' ? `${target}:hover:not(:disabled)` : state === 'pressed' ? `${target}:active:not(:disabled)` : `${target}:disabled`;
     return `${selector}{filter:brightness(${values.brightness});transform:translateY(${values.offsetY}px);box-shadow:none}\n${selector}::before{filter:${values.glow}}`;
   }).join('\n');
   return `/* Candlelit *.slice.json 값에서 생성. 순서: left, top, right, bottom. */\n`
-    + `.sprite-button{position:relative;isolation:isolate;background:none!important;filter:none!important;opacity:1}\n`
-    + `.sprite-button::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-style:solid;border-width:${buttonWidths[1]} ${buttonWidths[2]} ${buttonWidths[3]} ${buttonWidths[0]};border-image-source:url('/candlelit/btn-slate.webp');border-image-slice:${sliceRule(button)};border-image-width:1}\n`
-    + `.sprite-button:hover:not(:disabled)::before{border-image-source:url('/candlelit/btn-slate-hover.webp');filter:drop-shadow(0 0 7px #ffd44baa) drop-shadow(0 0 14px #ffd44b77)}\n`
-    + `.sprite-button:active:not(:disabled)::before{border-image-source:url('/candlelit/btn-slate-pressed.webp');filter:drop-shadow(0 0 7px #ffb53b99)}\n`
-    + `.sprite-button:disabled::before{border-image-source:url('/candlelit/btn-slate-disabled.webp')}\n`
-    + `${target}::before,${target}:hover:not(:disabled)::before,${target}:active:not(:disabled)::before,${target}:disabled::before{border-width:${top}px ${right}px ${bottom}px ${left}px;border-image-source:url('/candlelit/${figmaButtonStates.output}');border-image-slice:${top} ${right} ${bottom} ${left} fill}\n`
+    + `${target}{position:relative;isolation:isolate;background:none!important;opacity:1;box-shadow:none}\n`
+    + `${target}::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-style:solid;border-width:${top}px ${right}px ${bottom}px ${left}px;border-image-source:url('/candlelit/${figmaButtonStates.output}');border-image-slice:${top} ${right} ${bottom} ${left} fill;border-image-width:1}\n`
     + `${stateCss}\n`
     + `.ingredient-card,.process-card,.result-paper,.app-dialog{position:relative;isolation:isolate;background-image:none!important;background-color:transparent!important}\n`
     + `.ingredient-card::before,.process-card::before,.result-paper::before,.app-dialog::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-style:solid;border-width:30px;border-image-source:url('/candlelit/panel-paper.webp');border-image-slice:${sliceRule(paper)};border-image-width:1}\n`;
@@ -175,6 +160,10 @@ const sourceStats = await Promise.all([
   ...['google-signin.png', ...mockupSvgExports].map(name => path.join(mockupSourceDir, name)),
 ].map(file => fs.stat(file)));
 const sourceTime = Math.max(...sourceStats.map(stat => stat.mtimeMs));
+await fs.rm(path.join(outputDir, 'cursor-light.svg'), { force: true });
+for (const name of ['btn-slate.webp', 'btn-slate-hover.webp', 'btn-slate-pressed.webp', 'btn-slate-disabled.webp', 'ic-close-cream.webp']) {
+  await fs.rm(path.join(outputDir, name), { force: true });
+}
 await fs.mkdir(figmaHomeOutputDir, { recursive: true });
 for (const name of figmaHomeSvgExports) {
   await fs.copyFile(path.join(figmaHomeSourceDir, name), path.join(figmaHomeOutputDir, name));
@@ -189,6 +178,7 @@ const expected = [
   'book-left.webp',
   'book-right.webp',
   'cauldron-liquid-mask.webp',
+  'cauldron-focus-ring.webp',
 ];
 const cached = await Promise.all(expected.map(async name => {
   try { return (await fs.stat(path.join(outputDir, name))).mtimeMs >= sourceTime; }
@@ -237,3 +227,74 @@ await sharp({ create: { width: 800, height: 760, channels: 3, background: '#ffff
   .webp({ lossless: true, effort: 6 })
   .toFile(liquidMask);
 console.log(`cauldron-liquid-mask.webp\t${Math.round((await fs.stat(liquidMask)).size / 1024)} KiB`);
+
+// Trace the enclosed transparent opening of the same cauldron image used by the
+// page. The focus highlight stays just inside that edge, so it follows the art.
+const cauldronFocusSource = await sharp(path.join(outputDir, 'cauldron.webp'))
+  .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+const { data: cauldronPixels, info: cauldronInfo } = cauldronFocusSource;
+const focusWidth = cauldronInfo.width;
+const focusHeight = cauldronInfo.height;
+const focusSize = focusWidth * focusHeight;
+const cauldronAlpha = index => cauldronPixels[index * 4 + 3];
+
+function connectedPixels(seed, accepts) {
+  if (!accepts(seed)) throw new Error('가마솥 수면 테두리의 시작점을 찾지 못했습니다.');
+  const found = new Uint8Array(focusSize);
+  const queue = new Uint32Array(focusSize);
+  let head = 0;
+  let tail = 1;
+  queue[0] = seed;
+  found[seed] = 1;
+  while (head < tail) {
+    const index = queue[head++];
+    const x = index % focusWidth;
+    const y = Math.floor(index / focusWidth);
+    const neighbors = [
+      x > 0 ? index - 1 : -1,
+      x + 1 < focusWidth ? index + 1 : -1,
+      y > 0 ? index - focusWidth : -1,
+      y + 1 < focusHeight ? index + focusWidth : -1,
+    ];
+    for (const next of neighbors) {
+      if (next < 0 || found[next] || !accepts(next)) continue;
+      found[next] = 1;
+      queue[tail++] = next;
+    }
+  }
+  return found;
+}
+
+const opening = connectedPixels(
+  Math.floor(focusHeight * .15) * focusWidth + Math.floor(focusWidth / 2),
+  index => cauldronAlpha(index) < 40,
+);
+const body = connectedPixels(
+  Math.floor(focusHeight * .04) * focusWidth + Math.floor(focusWidth / 2),
+  index => cauldronAlpha(index) >= 40,
+);
+const focusPixels = Buffer.alloc(focusSize * 4);
+for (let y = 0; y < focusHeight; y++) {
+  for (let x = 0; x < focusWidth; x++) {
+    const index = y * focusWidth + x;
+    if (!opening[index]) continue;
+    let nearest = 5;
+    for (let dy = -4; dy <= 4; dy++) {
+      const ny = y + dy;
+      if (ny < 0 || ny >= focusHeight) continue;
+      for (let dx = -4; dx <= 4; dx++) {
+        const nx = x + dx;
+        if (nx < 0 || nx >= focusWidth || !body[ny * focusWidth + nx]) continue;
+        nearest = Math.min(nearest, Math.hypot(dx, dy));
+      }
+    }
+    if (nearest >= 5) continue;
+    const strength = Math.max(0, 1 - (nearest - 1) / 4);
+    focusPixels.set([255, 242, 195, Math.round(220 * strength * strength)], index * 4);
+  }
+}
+const focusRing = path.join(outputDir, 'cauldron-focus-ring.webp');
+await sharp(focusPixels, { raw: { width: focusWidth, height: focusHeight, channels: 4 } })
+  .webp({ lossless: true, effort: 6 })
+  .toFile(focusRing);
+console.log(`cauldron-focus-ring.webp\t${Math.round((await fs.stat(focusRing)).size / 1024)} KiB`);
