@@ -1,7 +1,7 @@
 import { analyzePhoto } from './colors.js';
 import { ingredients, describeIngredients, makeDefaultCopy } from './data.js';
 import { matchedIngredientKeys } from './ingredient-rules.js';
-import { cabinetPreview, storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, setPotionFavorite, updatePotionCopy, updatePotionRecordItems, itemUrlFor, removePotion, removeAccount } from './store.js';
+import { storeMode, supabase, currentUser, readWorkshopProfile, saveWorkshopProfile, signIn, signOut, savePotion, listPotions, setPotionFavorite, updatePotionCopy, updatePotionRecordItems, itemUrlFor, removePotion, removeAccount } from './store.js';
 import { createPotionCabinet } from './potion-cabinet.js';
 import { emotionAxes, emotionLevel, stirringEmotionPalette } from './emotions.js';
 import { mediaKinds, usableUrl } from './media.js';
@@ -1529,22 +1529,7 @@ function bindEvents() {
 
 renderEmotions();
 bindEvents();
-async function startApp() {
-  if (!cabinetPreview) { await refreshAccount(); return; }
-  try {
-    const { prepareCabinetPreview, previewDate } = await import('./cabinet-preview.js');
-    state.cabinetFocusDate = await prepareCabinetPreview();
-    await refreshAccount();
-    await openCabinet();
-    const first = potionsOnDate(previewDate)[0];
-    if (first) openDetail(first);
-  } catch (error) {
-    console.error('물약장 체험 페이지를 준비하지 못했습니다.', error);
-    await refreshAccount();
-    showToast(error.message || '물약장 체험 페이지를 준비하지 못했어요.');
-  }
-}
-startApp();
+refreshAccount();
 
 let fireflyRequested = false;
 function loadFireflyCursor(event) {

@@ -17,7 +17,6 @@
 /.vscode/
 /check-grid.html
 /dist/
-/tests/artifacts/
 /node_modules/
 /.env
 /.env.*

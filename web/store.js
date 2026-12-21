@@ -2,14 +2,13 @@ import { createClient } from '@supabase/supabase-js';
 
 const projectUrl = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-export const cabinetPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'cabinet';
-export const storeMode = cabinetPreview ? 'demo' : projectUrl && publishableKey ? 'cloud' : import.meta.env.DEV ? 'demo' : 'unconfigured';
+export const storeMode = projectUrl && publishableKey ? 'cloud' : import.meta.env.DEV ? 'demo' : 'unconfigured';
 export const supabase = storeMode === 'cloud' ? createClient(projectUrl, publishableKey, {
   auth: { flowType: 'pkce', autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
 }) : null;
 
-const dbName = cabinetPreview ? 'todays-potion-workshop-cabinet-preview' : 'todays-potion-workshop-demo';
-const demoProfileKey = cabinetPreview ? 'todays-potion-workshop-cabinet-preview-profile' : 'todays-potion-workshop-profile';
+const dbName = 'todays-potion-workshop-demo';
+const demoProfileKey = 'todays-potion-workshop-profile';
 const workshopThemes = new Set(['summer', 'spring', 'autumn', 'winter']);
 
 function validWorkshopProfile(value) {

@@ -22,15 +22,13 @@
 
 로그인·동기화는 Supabase 프로젝트와 API 키를 설정해야 실제 작동합니다. 설정이 없는 개발 서버에서는 IndexedDB를 사용하는 **로컬 체험 모드**로 작동하며, 기록은 그 브라우저에만 남습니다. 설정이 없는 배포 빌드는 공개 사용자 기록을 받지 않습니다.
 
-개발 서버에서 `/?preview=cabinet`을 열면 2026년 12월 21일에 만든 가짜 물약 두 개가 있는 물약장이 바로 열립니다. 이 체험 페이지는 별도의 브라우저 저장 공간을 사용하므로 일반 로컬 체험 기록과 섞이지 않습니다. 빠진 샘플 물약은 페이지를 새로고침하면 다시 생성됩니다.
-
 ## 전체 기획과 이후 기능
 
 전체 기획의 기록은 사진, 음성, 음악 파일·링크, 임베드된 지도에서 고른 위치, 동영상 링크, 매체 없는 글을 여러 항목으로 추가하는 방식입니다. 각 항목마다 이야기, 시간, 기분·날씨, 함께한 사람을 기록합니다. 재료는 사용자가 직접 고르지 않고 일기 전체의 등록 조건으로 결정합니다. 현재 노트 화면에 없는 링크·지도 위치 입력에 해당하는 조건은 해당 입력 기능이 구현된 뒤 실제 화면에서 충족될 수 있습니다. 재료별 상세 가공 방식은 후속 설계가 필요하며, 현재는 가마솥에 넣기 동작으로 표시합니다.
 
 현재 노트 화면에는 링크·위치 입력, 항목 순서 변경, 항목 삭제 기능이 없습니다. 이전 기록으로 돌아가 내용을 수정할 수 있습니다. 여러 병 형태와 테마의 화면 전체 적용·변경 기능도 아직 없습니다. 우편함은 사용자 요청에 따라 구현하지 않았습니다. 화면별 차이와 작업 목록은 [초기기획_수정사항.md](초기기획_수정사항.md)에 있습니다.
 
-## 로컬 실행과 확인
+## 로컬 실행과 빌드
 
 Node.js와 구매한 `assets/Candlelit-Grimoire-Apothecary-UI-Kit.zip`, 양피지 원본 `assets/assets/parchment.webp`, 그리고 비공개 Figma 내보내기 파일인 `assets/candlelit-source/potion-hero/`와 `assets/candlelit-source/figma-home/`의 SVG 14개가 필요합니다. 가마솥 수면의 단순 타원 마스크는 `assets/candlelit-source/figma-brew/cauldron-liquid.svg`에 있습니다. 원본 ZIP·다른 Figma 파생 에셋·변환 이미지는 공개 저장소에 포함하지 않습니다.
 
@@ -42,15 +40,9 @@ npm run dev
 브라우저에서 `http://localhost:5173`을 엽니다. 첫 `assets` 실행은 구매 ZIP에서 필요한 그림만 WebP로 변환합니다. 이후 원본과 변환 코드가 바뀌지 않았다면 생성된 이미지를 재사용합니다.
 
 ```powershell
-npm test
-npm run smoke
 npm run build
 ```
 
-`smoke`는 이전 전체 흐름을 검사하던 스크립트로, 최신 노트·재료 화면에 맞춘 보정이 필요합니다. `node scripts/check-figma-home.mjs`는 1440×900 데스크톱 화면에서 Figma 배치와 탐색을 확인합니다.
-`node scripts/check-figma-ingredients.mjs`는 등록 조건으로 생긴 5개 카드의 3·2 배치, 문학 버전 설명, 모바일 텍스트 수용을 확인합니다. `tests/ingredient-rules.test.js`는 16개 조건의 경계값과 최대 8개 제한을 검사합니다.
-`node scripts/check-figma-cauldron.mjs`는 새 가마솥 재료 화면의 데스크톱·모바일 배치, 재료 목록 이동, 잘못 놓았을 때 복귀, 수면 투입, 빈 패널 크기와 끓이기 전환을 확인합니다.
-`node scripts/check-figma-cabinet.mjs`는 로컬 개발 서버에서 달력·기록 책의 PC·모바일 배치, 오래된 순서의 포션 전환, 재료·이야기 표시, 별 표시, 즐겨찾기·이름/효과 수정·삭제를 확인합니다. 기본 주소는 `http://127.0.0.1:5173`이며 `CABINET_CHECK_URL`로 바꿀 수 있습니다. `node scripts/open-live-cabinet.mjs`는 샘플 포션이 열린 PC·모바일 체험 창을 각각 띄웁니다.
 물약장 즐겨찾기를 Google 로그인 모드에서 사용하려면 `supabase/migrations/202612190002_cabinet_favorites.sql`을 적용해야 합니다.
 
 ## 공개 서비스 설정
