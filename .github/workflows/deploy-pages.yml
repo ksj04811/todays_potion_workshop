@@ -24,7 +24,7 @@ jobs:
           node-version: 22
           cache: npm
       - name: Copy locally licensed asset sources
-        shell: pwsh
+        shell: powershell
         env:
           LOCAL_ASSETS_PATH: ${{ secrets.LOCAL_ASSETS_PATH }}
         run: |
