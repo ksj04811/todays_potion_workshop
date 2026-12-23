@@ -37,7 +37,6 @@
 .workshop-home .home-content{top:5%}
 .workshop-home .home-content h1{color:#f5deb0}
 .workshop-home .home-copy{color:#f4e6ce}
-#workshopWelcome{color:#dbb87d}
 .cauldron-journal-button{position:absolute;z-index:3;left:50%;bottom:10%;width:min(30vw,360px);aspect-ratio:800/760;transform:translateX(-50%);border:0;border-radius:50%;background:transparent}
 .workshop-nav-disc{transition:filter .2s,transform .2s}
 .workshop-side-link:hover:not(:disabled) .workshop-nav-disc,.workshop-side-link:active:not(:disabled) .workshop-nav-disc{filter:drop-shadow(0 5px 8px #120d13a6) drop-shadow(0 0 7px #ffd44baa) drop-shadow(0 0 14px #ffd44b77);transform:scale(1.04)}
