@@ -35,7 +35,7 @@
 @keyframes snow-drift{from{transform:translateY(-1.2%);opacity:.35}to{transform:translateY(1.5%);opacity:.75}}
 
 .workshop-home .home-content{top:5%}
-.workshop-home .home-content h1{color:var(--home-accent,#c8e4e3)}
+.workshop-home .home-content h1{color:#f5deb0}
 .workshop-home .home-copy{color:#f4e6ce}
 .cauldron-journal-button{position:absolute;z-index:3;left:50%;bottom:10%;width:min(30vw,360px);aspect-ratio:800/760;transform:translateX(-50%);border:0;border-radius:50%;background:transparent}
 .workshop-nav-disc{transition:filter .2s,transform .2s}

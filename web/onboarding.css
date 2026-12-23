@@ -44,7 +44,7 @@
 .workshop-home[data-theme="summer"]{--home-accent:#c8e4e3}
 .workshop-home[data-theme="autumn"]{--home-accent:#f1cf9b}
 .workshop-home[data-theme="winter"]{--home-accent:#f5cfab}
-.workshop-home .eyebrow,.workshop-home h1{color:var(--home-accent,#f5deb0)}
+.workshop-home .eyebrow{color:var(--home-accent,#f5deb0)}
 @media(max-width:700px){
   .registration-screen{align-items:center}
   .registration-content{width:min(calc(100% - 22px),440px);margin:14px auto;padding:20px 18px}
