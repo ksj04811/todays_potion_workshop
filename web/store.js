@@ -1,8 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 
-const projectUrl = import.meta.env.VITE_SUPABASE_URL;
+const configuredUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+const projectUrl = configuredUrl && !/^https?:\/\//i.test(configuredUrl)
+  ? `https://${configuredUrl}`
+  : configuredUrl;
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-export const storeMode = projectUrl && publishableKey ? 'cloud' : 'unconfigured';
+export const storeMode = configuredUrl && publishableKey ? 'cloud' : 'unconfigured';
 export const supabase = storeMode === 'cloud' ? createClient(projectUrl, publishableKey, {
   auth: { flowType: 'pkce', autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
 }) : null;
