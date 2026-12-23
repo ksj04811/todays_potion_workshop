@@ -1,12 +1,15 @@
 /* Figma 35:92, 재료 투입. Panel paper uses the shared Candlelit 9-slice JSON rule. */
 #processScreen{display:flex;flex-direction:column;min-height:100svh;padding:76px max(20px,calc((100vw - 1440px)/2 + 70px)) 100px;background:#302620}
+#processScreen.process-figma-mounted{background-image:none!important}
 #processScreen.process-figma-mounted::before{display:none}
 #processScreen>.process-figma-host{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .process-figma-scene{display:block;width:100%;height:100%}
-.process-figma-scene{position:relative;background:#302620}
-.process-figma-scene img,.process-figma-shade{position:absolute;inset:0;width:100%;height:100%}
-.process-figma-scene img{left:-62.17%;top:-42.29%;width:184.47%;height:166.02%;max-width:none;object-fit:cover}
+.process-figma-scene{position:relative;background:#211a1b}
+.process-figma-shade{position:absolute;inset:0;width:100%;height:100%}
+.process-figma-backdrop{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);max-width:none;object-fit:cover;filter:blur(10px) brightness(.8);pointer-events:none}
+.process-figma-workshop{position:absolute;left:-62.17%;top:-42.29%;width:184.47%;height:166.02%;max-width:none;object-fit:cover;pointer-events:none}
 .process-figma-shade{background:linear-gradient(#161519a8,#1c171f54 28%,#161519bd)}
+@media(max-width:850px){.process-figma-workshop{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 100px,#000 calc(100% - 140px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 100px,#000 calc(100% - 140px),transparent)}}
 #processScreen>.scene-intro{flex:none;margin:0 auto 44px}
 #processScreen .scene-intro h2{margin:6px 0 8px}
 .cauldron-ingredients-layout{display:grid;grid-template-columns:minmax(0,470px) minmax(0,612px);align-items:center;justify-content:space-between;gap:48px;width:min(100%,1170px);margin:30px auto 0}
@@ -33,12 +36,12 @@
 .process-arrow:hover{background:#614631}
 .process-count{margin:15px 0 0;font:700 16px/1.4 WorkshopSerif,serif}
 .process-boil{position:absolute;top:calc(100% + 18px);left:0;right:0;width:154px;min-width:154px;margin-inline:auto}
+#processScreen>.process-boil{position:fixed;top:auto;right:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;z-index:5;margin:0;transform:translateX(-50%)}
 .process-drag-image{position:fixed;z-index:1000;width:148px;height:130px;object-fit:contain;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 12px #090606e8);will-change:left,top}
 @media(min-width:1440px){.cauldron-ingredients-layout{transform:translateX(65px)}.process-cauldron{transform:translateY(27px)}.process-right{transform:translateY(-24px)}}
 @media(max-width:850px){
   #processScreen{padding:74px 18px 100px}
   #processScreen>.scene-intro{margin-bottom:14px}
-  .process-figma-scene img{left:0;top:0;width:100%;height:100%}
   .cauldron-ingredients-layout{grid-template-columns:1fr;justify-items:center;gap:6px;max-width:560px;margin:0 auto}
   .process-cauldron{width:min(72vw,360px)}
   .process-boil{top:calc(100% + 10px)}
@@ -51,7 +54,7 @@
 }
 @media(max-width:500px){
   #processScreen{padding:60px 11px 100px}
-  #processScreen .scene-intro h2{font-size:28px}
+  #processScreen .scene-intro h2{font-size:29px}
   #processScreen .scene-intro p:last-child{font-size:12px}
   .process-cauldron{width:min(75vw,290px)}
   .process-panel{height:258px}
@@ -60,5 +63,9 @@
   .process-card-image{height:88px;width:min(100px,86%)}
   .process-card-name{font-size:12px}
   .process-arrow{width:28px;height:42px}
+}
+@media(max-width:500px) and (max-height:720px){
+  #processScreen{padding-bottom:16px}
+  #processScreen .process-right{margin-top:clamp(-80px,calc(100svh - 720px),0px)}
 }
 @media(prefers-reduced-motion:reduce){.process-card{transition-duration:.01ms}.process-cauldron.is-infusing .process-water{animation-duration:.01ms}}

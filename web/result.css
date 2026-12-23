@@ -1,17 +1,26 @@
 /* The finished potion uses the same workshop art as brewing, with a quiet cauldron behind it. */
 #resultScreen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  padding: 0;
+  background-color: #272127;
+  background-position: center;
+  background-size: cover;
+  text-align: center;
+}
+
+.result-stage {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 500px));
   grid-template-areas: "intro intro" "bottle paper" "action action";
   justify-content: center;
   align-content: start;
-  column-gap: clamp(28px, 5vw, 72px);
+  column-gap: 72px;
+  width: 100%;
   min-height: 100svh;
-  padding: 76px clamp(20px, 4vw, 60px) 36px;
-  background-color: #272127;
-  background-position: center;
-  background-size: cover;
-  text-align: center;
+  padding: 76px 60px 36px;
 }
 
 #resultScreen::before {
@@ -31,7 +40,7 @@
   background: radial-gradient(ellipse at center 45%, #211b2299, #17141de8 77%), #17141b88;
 }
 
-#resultScreen > .scene-intro {
+.result-stage > .scene-intro {
   grid-area: intro;
   width: 100%;
   margin: 0 auto 35px;
@@ -59,11 +68,47 @@
   filter: drop-shadow(0 0 24px #d9b89b55);
 }
 
-#resultScreen > .result-paper {
+.result-stage > .result-paper-placement {
   grid-area: paper;
+  position: relative;
   align-self: center;
   width: 100%;
   min-width: 0;
+}
+
+.result-bottle-picker {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  color: #f6e6c8;
+  font: 600 15px WorkshopSerif, "Noto Serif KR", serif;
+  white-space: nowrap;
+  text-shadow: 0 2px 5px #151117;
+}
+
+.result-bottle-picker select {
+  flex: 1 1 0;
+  width: 100%;
+  max-width: 260px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 17px;
+  border: 1px solid #bd9c69;
+  border-radius: 999px;
+  background: #f3e3c0;
+  color: #4e3828;
+  font: 600 15px WorkshopSerif, "Noto Serif KR", serif;
+  cursor: pointer;
+}
+
+.result-stage .result-paper {
+  width: 100%;
   min-height: 390px;
   margin: 0;
   padding: 34px 36px 29px;
@@ -90,6 +135,10 @@
 
 @media (max-width: 700px) {
   #resultScreen {
+    padding: 0;
+  }
+
+  .result-stage {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -97,13 +146,15 @@
   }
 
   #resultScreen::before { inset: 17% 5% 25%; }
-  #resultScreen > .scene-intro { margin-bottom: 17px; }
-  #resultScreen .scene-intro h2 { font-size: clamp(29px, 8vw, 36px); }
+  .result-stage > .scene-intro { margin-bottom: 17px; }
+  #resultScreen .scene-intro h2 { font-size: 29px; }
   #resultScreen .scene-intro p:last-child { font-size: 13px; }
   .result-bottle-stage { width: 100%; min-height: 252px; }
-  #resultScreen #resultBottle.bottle-large { width: min(250px, 70vw); transform: scale(1.2); }
-  #resultScreen > .result-paper {
+  #resultScreen #resultBottle.bottle-large { width: min(250px, 70vw); transform: translateY(-52px) scale(1.2); }
+  .result-stage > .result-paper-placement {
     width: min(100%, 440px);
+  }
+  .result-stage .result-paper {
     min-height: 0;
     padding: 26px 24px;
   }
@@ -112,8 +163,8 @@
 }
 
 @media (max-width: 360px) {
-  #resultScreen { padding-inline: 12px; }
+  .result-stage { padding-inline: 12px; }
   .result-bottle-stage { min-height: 224px; }
   #resultScreen #resultBottle.bottle-large { width: min(220px, 68vw); }
-  #resultScreen > .result-paper { padding: 24px 21px; }
+  .result-stage .result-paper { padding: 24px 21px; }
 }

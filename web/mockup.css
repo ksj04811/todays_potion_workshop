@@ -9,14 +9,22 @@
 .registration-screen[data-stage="setup"] .registration-name{gap:13px;text-align:center;font-weight:400;line-height:26px}
 .registration-screen[data-stage="setup"] .registration-name input{text-align:left}
 .registration-screen[data-stage="setup"] .registration-form>.sprite-button{width:310px;min-width:310px}
-.registration-screen[data-stage="signin"] .registration-content{min-height:356px}
+.registration-screen[data-stage="signin"] .registration-content{left:calc(50% + 51px);width:min(552px,calc(50% - 67px));min-height:359px;padding:46px 56px 42px}
+.registration-screen[data-stage="signin"] .registration-content .eyebrow{display:block;position:absolute;top:18px;left:0;right:0;margin:0}
+.registration-screen[data-stage="signin"] .registration-content h1{font-size:54px;line-height:74px;white-space:nowrap;margin:0 0 27px}
+.registration-signin-content{display:grid;width:100%;gap:24px}
+.registration-signin-prompt{display:grid;gap:13px;text-align:center;color:#f4dfbb;font-size:14px;font-weight:400;line-height:26px}
+.registration-signin-prompt::before{content:"공방을 담당하는 마법사님의 이름은 무엇인가요?";visibility:hidden}
+.registration-screen[data-stage="signin"] .registration-signin-prompt .home-copy{display:flex;align-items:center;justify-content:center;min-height:46px;margin:0;color:#f4e6ce;font-size:17px;line-height:26px}
+.registration-signin-action{display:grid;place-items:center;min-height:53px}
+.registration-signin-action .google-signin-button{margin:0}
 .registration-content .eyebrow{color:#dbb87d}
 .registration-content h1{color:#f5deb0;font-size:clamp(42px,4.2vw,60px);margin:8px 0 12px}
 .registration-content .home-copy{color:#f4e6ce;font-size:17px;line-height:1.65;margin-bottom:19px}
 .registration-form{width:min(100%,340px);margin:auto;gap:12px}
 .registration-form>.sprite-button{width:190px;min-width:190px;justify-self:center}
 .registration-error:empty{display:none}
-.google-signin-button{display:block;width:180px;height:40px;padding:0;margin:18px auto 0;border:0;border-radius:4px;background:#fff;box-shadow:0 2px 8px #0005}
+.google-signin-button{display:block;width:180px;height:40px;padding:0;margin:18px auto 0;border:0;border-radius:4px;background:transparent;box-shadow:0 2px 8px #0005}
 .google-signin-button img{display:block;width:100%;height:100%;object-fit:contain}
 .google-signin-button:hover{box-shadow:0 0 26px 9px #ffd44b66}
 .google-signin-button:active{box-shadow:0 0 26px 9px #ffd44b66;transform:translateY(1px)}
@@ -53,15 +61,29 @@
 .detail-paper .detail-close{z-index:2;right:8%;top:4%}
 
 
-@media(min-width:701px){.registration-screen .theme-picker{display:none}}
+@media(min-width:701px){
+  .registration-screen .theme-picker{display:none}
+  .registration-screen[data-stage="setup"] .registration-content{top:calc(50% - 15px);min-height:389px;padding-top:76px}
+  .registration-screen[data-stage="setup"] .registration-content .eyebrow{display:block;position:absolute;top:48px;left:0;right:0;margin:0}
+  .registration-screen[data-stage="signin"] .registration-content{--signin-title-shift:36.5px}
+  .registration-screen[data-stage="signin"] .registration-content .eyebrow{top:calc(18px + var(--signin-title-shift))}
+  .registration-screen[data-stage="signin"] .registration-content h1{position:relative;top:var(--signin-title-shift)}
+  .registration-screen[data-stage="signin"] .registration-signin-prompt .home-copy{position:relative;top:.5px}
+}
 @media(max-width:700px){
   .scene-screen{padding-top:76px}
   .registration-screen{min-height:100svh;align-items:center}
   .registration-content,.registration-screen[data-stage="setup"] .registration-content{position:relative;left:auto;top:auto;transform:none;width:min(calc(100% - 22px),440px);margin:12px auto;padding:22px 18px}
+  .registration-screen[data-stage="signin"] .registration-content{position:relative;left:auto;top:auto;transform:none;width:min(calc(100% - 22px),440px);margin:12px auto;padding:22px 18px}
   .registration-screen[data-stage="setup"] .registration-content .eyebrow,.registration-screen[data-stage="setup"] .registration-content .home-copy{display:block}
+  .registration-screen[data-stage="signin"] .registration-content .eyebrow{position:static}
   .registration-screen[data-stage="setup"] .registration-content h1{font-size:clamp(36px,10vw,50px);line-height:1.13;white-space:normal;margin:8px 0 12px}
+  .registration-screen[data-stage="signin"] .registration-content h1{font-size:clamp(36px,10vw,50px);line-height:1.13;white-space:normal;margin:8px 0 12px}
   .registration-screen[data-stage="setup"] .registration-form{gap:12px}
   .registration-screen[data-stage="setup"] .registration-name{text-align:left;gap:6px;font-weight:600;line-height:normal}
+  .registration-signin-content{gap:12px}
+  .registration-signin-prompt{gap:6px;font-weight:600;line-height:normal}
+  .registration-screen[data-stage="signin"] .registration-signin-prompt .home-copy{font-size:15px;line-height:1.5}
   .registration-content h1{font-size:clamp(36px,10vw,50px)}
   .registration-form{width:100%}
   .registration-form>.sprite-button,.registration-screen[data-stage="setup"] .registration-form>.sprite-button{width:min(100%,240px);min-width:0}

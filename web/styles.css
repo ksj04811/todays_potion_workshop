@@ -11,7 +11,8 @@
 .bottle-stopper-back{z-index:1;display:block;object-fit:contain}
 .bottle-base{z-index:3;display:block;object-fit:contain}
 .bottle-liquid-layer{z-index:2;isolation:isolate;background:var(--bottle-liquid-mask) center/100% 100% no-repeat}
-.bottle-tint{z-index:2;background:linear-gradient(130deg,var(--liquid-2),var(--liquid) 50%,var(--liquid-3));mix-blend-mode:color;opacity:1;-webkit-mask-image:var(--bottle-liquid-mask);mask-image:var(--bottle-liquid-mask);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.bottle-tint{z-index:2;background:linear-gradient(90deg,var(--liquid-2) 35%,var(--liquid) 50%,var(--liquid-3) 65%);mix-blend-mode:multiply;opacity:1;-webkit-mask-image:var(--bottle-liquid-mask);mask-image:var(--bottle-liquid-mask);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.bottle[data-shape="10-testtube"] .bottle-tint{background:linear-gradient(90deg,var(--liquid-2) 42%,var(--liquid) 50%,var(--liquid-3) 58%)}
 .bottle-highlight{z-index:4;display:block;object-fit:contain;filter:grayscale(1) brightness(2.2) contrast(1.15)}
 .bottle-stopper-top{z-index:5;display:block;object-fit:contain;-webkit-clip-path:var(--stopper-lip-clip);clip-path:var(--stopper-lip-clip)}
 #resultBottle.bottle-large{width:min(360px,90vw);margin:15px auto;filter:drop-shadow(0 0 25px #e6c4b483)}

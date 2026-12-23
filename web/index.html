@@ -23,15 +23,9 @@
   <link rel="stylesheet" href="/viewport-layout.css">
   <link rel="stylesheet" href="/cabinet-motion.css">
   <link rel="stylesheet" href="/icon-buttons.css">
-  <link rel="stylesheet" href="/cabinet-stage.css">
 </head>
 <body>
   <div id="app" class="app-shell">
-    <div class="scene-tools">
-      <button id="homeNav" class="scene-tool" type="button" hidden>공방으로</button>
-      <button id="accountButton" class="scene-tool" type="button">계정</button>
-    </div>
-
     <main>
       <section id="registrationScreen" class="screen home-screen registration-screen" aria-labelledby="registrationHeading">
         <img class="home-art" src="/candlelit/front.webp" alt="촛불빛이 비치는 밤의 작은 마법 가게">
@@ -40,30 +34,28 @@
         <div class="home-content registration-content">
           <p class="eyebrow">CANDLELIT JOURNAL</p>
           <h1 id="registrationHeading">오늘의 포션공방</h1>
-          <p class="home-copy">공방에 이름을 적고<br>오늘의 분위기를 골라주세요.</p>
-          <button id="registrationGoogleButton" class="google-signin-button" type="button" aria-label="Google로 시작하기" hidden><img src="/candlelit/google-signin.webp" alt=""></button>
+          <p id="registrationIntro" class="home-copy" hidden>공방에서 부를 이름을 적고<br>나만의 포션 이야기를 시작하세요.</p>
+          <div id="signInContent" class="registration-signin-content" hidden>
+            <div class="registration-signin-prompt"><p id="signInCopy" class="home-copy">Google 계정으로 공방의 문을 열어보세요.</p></div>
+            <div class="registration-signin-action"><button id="registrationGoogleButton" class="google-signin-button" type="button" aria-label="Google로 시작하기" hidden><img src="/candlelit/google-signin.webp" alt=""></button></div>
+            <p id="signInError" class="registration-error" role="alert"></p>
+          </div>
           <form id="registrationForm" class="registration-form" hidden>
-            <label class="registration-name"><span>마법사님이 채워나갈 공방의 이름은 무엇인가요?</span>
-              <input id="workshopName" type="text" maxlength="24" autocomplete="nickname" required placeholder="달밤의 포션공방">
+            <label class="registration-name"><span>공방을 담당하는 마법사님의 이름은 무엇인가요?</span>
+              <input id="workshopName" type="text" maxlength="24" autocomplete="nickname" placeholder="마법사님">
             </label>
-            <fieldset class="theme-picker">
-              <legend>공방의 분위기</legend>
-              <div class="theme-grid">
-                <label><input type="radio" name="workshopTheme" value="summer" required checked><span class="theme-card summer-theme">여름 새벽 밤하늘</span></label>
-                <label><input type="radio" name="workshopTheme" value="spring"><span class="theme-card spring-theme">봄 오후 꽃밭</span></label>
-                <label><input type="radio" name="workshopTheme" value="autumn"><span class="theme-card autumn-theme">가을 아침 창가</span></label>
-                <label><input type="radio" name="workshopTheme" value="winter"><span class="theme-card winter-theme">겨울 벽난로</span></label>
-              </div>
-            </fieldset>
             <p id="registrationError" class="registration-error" role="alert"></p>
             <button id="enterWorkshopButton" class="sprite-button borderless-button primary-button" type="submit">공방 문 열기</button>
           </form>
+          <button id="enterFromEntranceButton" class="sprite-button borderless-button primary-button" type="button" hidden>시작하기</button>
         </div>
+        <button id="entranceSettingsButton" class="entrance-settings-link" type="button" hidden>계정/환경설정</button>
       </section>
 
       <section id="homeScreen" class="screen home-screen workshop-home" aria-labelledby="homeTitle" hidden>
         <img class="home-art" data-src="/candlelit/workshop.webp" alt="촛불과 재료가 놓인 포션공방 내부">
         <div class="home-shade"></div>
+        <button id="homeSettingsButton" class="home-settings-button" type="button">설정</button>
         <img class="home-cauldron" data-src="/candlelit/cauldron.webp" alt="" aria-hidden="true">
         <button id="cauldronJournalButton" class="cauldron-journal-button" type="button" aria-label="가마솥에서 새 일기 쓰기"></button>
         <img class="home-counter" data-src="/candlelit/counter.webp" alt="" aria-hidden="true">
@@ -95,10 +87,10 @@
           <div class="book-page" id="bookPageOne">
             <div class="page-content">
               <span class="page-number">I</span>
-              <div id="photoField"><label class="upload-field" id="photoDropZone" for="photoInput"><input id="photoInput" type="file" aria-label="파일 추가"><img id="photoPreview" alt="선택한 파일 미리 보기" hidden></label><p id="photoFilename" class="file-type" hidden></p></div>
+              <div id="photoField"><div class="upload-field" id="photoDropZone"><button id="attachmentMode" class="attachment-mode" type="button" aria-pressed="false">링크 첨부</button><div id="fileAttachment"><label class="attachment-file-pick" for="photoInput" aria-label="파일 첨부 또는 교체"><input id="photoInput" type="file" aria-label="파일 첨부 또는 교체"></label><span id="attachmentGuidance" class="attachment-guidance">눌러서 파일 첨부하기<small>모든 파일 가능</small></span><div id="attachmentPreview" class="attachment-preview" hidden><img id="photoPreview" alt="선택한 사진 미리 보기" hidden><audio id="musicPreview" controls preload="none" hidden></audio><video id="videoPreview" controls preload="metadata" playsinline hidden></video></div><div id="attachmentInfo" class="attachment-info" hidden><strong id="attachmentName"></strong><small id="attachmentMeta"></small></div></div><div id="linkAttachment" class="link-attachment" hidden><label for="attachmentUrl">링크 주소</label><input id="attachmentUrl" type="url" inputmode="url" placeholder="https://" autocomplete="url"><label for="attachmentKind">매체 종류</label><select id="attachmentKind"><option value="file">일반 링크</option><option value="photo">사진</option><option value="video">동영상</option><option value="music">음악</option><option value="voice">음성</option></select><p id="linkHint">주소를 입력하면 종류를 추정합니다.</p></div></div></div>
               <fieldset class="emotion-picker"><legend>그때의 마음</legend><div id="emotionGrid" class="emotion-grid"></div></fieldset>
               <div class="emotion-strength"><input id="emotionIntensity" type="range" min="1" max="4" step="0.01" value="2" aria-label="감정 강도"><span id="emotionScale" class="emotion-scale"></span></div>
-              <div class="form-row entry-meta-row"><label>날씨(선택)<select id="recordWeather"><option value="">입력 안 함</option><option>맑음</option><option>흐림</option><option>비</option><option>눈</option><option>바람</option></select></label><label>함께한 사람 (선택)<input id="recordCompanions" placeholder="입력 안 함"></label></div>
+              <div class="form-row entry-meta-row"><label>날씨 (선택)<input id="recordWeather" type="text" maxlength="30" placeholder="예: 맑고 선선함"></label><label>함께한 사람 (선택)<input id="recordCompanions" placeholder="입력 안 함"></label></div>
               <p id="photoError" class="form-error" role="alert"></p>
             </div>
           </div>
@@ -120,51 +112,56 @@
       </section>
 
       <section id="ingredientsScreen" class="screen scene-screen desk-screen" aria-labelledby="ingredientsHeading" hidden>
-        <div class="scene-intro">
-          <p class="eyebrow">02 / INGREDIENTS</p>
-          <h2 id="ingredientsHeading">필요한 재료 준비</h2>
+        <div class="ingredients-stage">
+          <div class="scene-intro">
+            <p class="eyebrow">02 / INGREDIENTS</p>
+            <h2 id="ingredientsHeading">필요한 재료 준비</h2>
+          </div>
+          <div id="ingredientGrid" class="ingredient-grid" aria-live="polite"></div>
+          <p id="ingredientSummary" class="scene-note" aria-live="polite"></p>
+          <div class="screen-actions"><button id="ingredientsBack" class="sprite-button borderless-button" type="button">노트로 돌아가기</button><button id="prepareButton" class="sprite-button borderless-button" type="button" disabled>재료 넣기</button></div>
         </div>
-        <div id="ingredientGrid" class="ingredient-grid" aria-live="polite"></div>
-        <p id="ingredientSummary" class="scene-note" aria-live="polite"></p>
-        <div class="screen-actions"><button id="ingredientsBack" class="sprite-button borderless-button" type="button">노트로 돌아가기</button><button id="prepareButton" class="sprite-button borderless-button" type="button" disabled>재료 넣기</button></div>
       </section>
 
       <section id="processScreen" class="screen scene-screen workshop-screen" aria-labelledby="processHeading" hidden>
-        <div class="scene-intro">
-          <p class="eyebrow">03 / ADD INGREDIENTS</p>
-          <h2 id="processHeading" tabindex="-1">가마솥에 재료 넣기</h2>
-          <p>오른쪽의 재료를 가마솥 안으로 끌어 넣으세요.</p>
-        </div>
-        <div class="cauldron-ingredients-layout">
-          <div id="processCauldron" class="process-cauldron" aria-label="재료를 넣는 가마솥">
-            <div id="processLiquid" class="process-liquid"></div>
-            <div id="processWater" class="process-water" aria-hidden="true"></div>
-            <img class="process-cauldron-art" data-src="/candlelit/cauldron.webp" alt="불 위의 가마솥">
+        <div class="process-stage-layout">
+          <div class="scene-intro">
+            <p class="eyebrow">03 / ADD INGREDIENTS</p>
+            <h2 id="processHeading" tabindex="-1">가마솥에 재료 넣기</h2>
+            <p>오른쪽의 재료를 가마솥 안으로 끌어 넣으세요.</p>
           </div>
-          <div class="process-right">
-            <div id="processPanel" class="process-panel">
-              <h3>생성된 재료</h3>
-              <div class="process-carousel">
-                <button id="processPrevious" class="process-arrow" type="button" aria-label="이전 재료" hidden>‹</button>
-                <div id="processCards" class="process-cards" aria-label="가마솥에 넣을 재료"></div>
-                <button id="processNext" class="process-arrow" type="button" aria-label="다음 재료" hidden>›</button>
-              </div>
-              <p id="processCount" class="process-count" aria-live="polite">0 / 0 재료 넣음</p>
+          <div class="cauldron-ingredients-layout">
+            <div id="processCauldron" class="process-cauldron" aria-label="재료를 넣는 가마솥">
+              <div id="processLiquid" class="process-liquid"></div>
+              <div id="processWater" class="process-water" aria-hidden="true"></div>
+              <img class="process-cauldron-art" data-src="/candlelit/cauldron.webp" alt="불 위의 가마솥">
             </div>
-            <button id="processBoil" class="sprite-button borderless-button process-boil" type="button" hidden>끓이기</button>
+            <div class="process-right">
+              <div id="processPanel" class="process-panel">
+                <h3>생성된 재료</h3>
+                <div class="process-carousel">
+                  <button id="processPrevious" class="process-arrow" type="button" aria-label="이전 재료" hidden>‹</button>
+                  <div id="processCards" class="process-cards" aria-label="가마솥에 넣을 재료"></div>
+                  <button id="processNext" class="process-arrow" type="button" aria-label="다음 재료" hidden>›</button>
+                </div>
+                <p id="processCount" class="process-count" aria-live="polite">0 / 0 재료 넣음</p>
+              </div>
+              <button id="processBoil" class="sprite-button borderless-button process-boil" type="button" hidden>끓이기</button>
+            </div>
           </div>
         </div>
       </section>
 
       <section id="brewScreen" class="screen scene-screen workshop-screen" aria-labelledby="brewHeading" hidden>
-        <div class="scene-intro dark-intro">
-          <p class="eyebrow">04 / BREW</p>
-          <h2 id="brewHeading">가마솥에서 만들다</h2>
-        </div>
-        <div id="cauldron" class="cauldron">
-          <div id="cauldronLiquid" class="cauldron-liquid"></div>
-          <img class="cauldron-art" data-src="/candlelit/cauldron.webp" alt="불 위에 놓인 가마솥">
-          <svg id="stirSvg" class="stir-svg" viewBox="0 0 320 80" preserveAspectRatio="none" aria-hidden="true">
+        <div class="brew-stage">
+          <div class="scene-intro dark-intro">
+            <p class="eyebrow">04 / BREW</p>
+            <h2 id="brewHeading">가마솥에서 끓이기</h2>
+          </div>
+          <div id="cauldron" class="cauldron">
+            <div id="cauldronLiquid" class="cauldron-liquid"></div>
+            <img class="cauldron-art" data-src="/candlelit/cauldron.webp" alt="불 위에 놓인 가마솥">
+            <svg id="stirSvg" class="stir-svg" viewBox="0 0 320 80" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <marker id="stirArrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1 L6 4 L1 7" fill="none" stroke="#f5dfb1" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></marker>
               </defs>
@@ -172,49 +169,67 @@
               <path id="stirGlow" class="stir-glow"></path>
               <path id="stirTrace" class="stir-trace"></path>
               <circle id="stirTip" class="stir-tip" r="4.2"></circle>
-          </svg>
-          <div id="stirPad" class="stir-pad" role="slider" tabindex="0" aria-label="점선 소용돌이를 따라 가마솥 젓기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0% 진행"></div>
-          <img class="stir-focus-ring" data-src="/candlelit/cauldron-focus-ring.webp" alt="" aria-hidden="true">
+            </svg>
+            <div id="stirPad" class="stir-pad" role="slider" tabindex="0" aria-label="점선 소용돌이를 따라 가마솥 젓기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0% 진행"></div>
+            <img class="stir-focus-ring" data-src="/candlelit/cauldron-focus-ring.webp" alt="" aria-hidden="true">
+          </div>
+          <p id="brewStatus" class="scene-note dark-note" role="status" aria-live="polite">점선 소용돌이를 따라 드래그해 주세요.</p>
         </div>
-        <p id="brewStatus" class="scene-note dark-note" role="status" aria-live="polite">점선 소용돌이를 따라 드래그해 주세요.</p>
         <div class="screen-actions brew-actions"><button id="finishButton" class="sprite-button borderless-button" type="button" disabled hidden>포션 완성</button></div>
       </section>
 
       <section id="resultScreen" class="screen scene-screen result-screen" aria-labelledby="resultHeading" hidden>
-        <div class="scene-intro dark-intro">
-          <p class="eyebrow">05 / FINISHED</p>
-          <h2 id="resultHeading">오늘의 포션 완성</h2>
-          <p>이름과 효과를 확인하세요</p>
-        </div>
-        <div class="result-bottle-stage">
-          <div id="resultBottle" class="bottle bottle-large" role="img" aria-label="완성된 포션 병">
-            <img class="bottle-stopper-back" alt="" aria-hidden="true">
-            <img class="bottle-base" alt="" aria-hidden="true">
-            <div class="bottle-liquid-layer" aria-hidden="true">
-              <span class="bottle-tint"></span>
-            </div>
-            <img class="bottle-highlight" alt="" aria-hidden="true">
-            <img class="bottle-stopper-top" alt="" aria-hidden="true">
+        <div class="result-stage">
+          <div class="scene-intro dark-intro">
+            <p class="eyebrow">05 / FINISHED</p>
+            <h2 id="resultHeading">오늘의 포션 완성</h2>
+            <p>이름과 효과를 확인하세요</p>
           </div>
-        </div>
-        <div class="result-paper">
-          <label class="field-label">포션 이름<input id="potionTitle" maxlength="40"></label>
-          <label class="field-label">포션 효과<textarea id="potionEffect" rows="3" maxlength="160"></textarea></label>
-          <p id="aiStatus" class="field-hint" role="status"></p>
-          <div class="result-meta" id="resultMeta"></div>
-          <p id="saveError" class="form-error" role="alert"></p>
-        </div>
-        <div class="result-actions">
-          <button id="savePotion" class="cabinet-home-button result-home-button" type="button">
-            <span class="cabinet-home-disc"><img data-src="/candlelit/cabinet-candle.webp" alt=""></span>
-            <span class="cabinet-home-label">공방으로</span>
-          </button>
+          <div class="result-bottle-stage">
+            <div id="resultBottle" class="bottle bottle-large" role="img" aria-label="완성된 포션 병">
+              <img class="bottle-stopper-back" alt="" aria-hidden="true">
+              <img class="bottle-base" alt="" aria-hidden="true">
+              <div class="bottle-liquid-layer" aria-hidden="true">
+                <span class="bottle-tint"></span>
+              </div>
+              <img class="bottle-highlight" alt="" aria-hidden="true">
+              <img class="bottle-stopper-top" alt="" aria-hidden="true">
+            </div>
+          </div>
+          <div class="result-paper-placement">
+            <label class="result-bottle-picker" for="potionBottleShape">
+              <span>유리병 모양</span>
+              <select id="potionBottleShape">
+                <option value="01-round">둥근 병</option>
+                <option value="02-kite">마름모 병</option>
+                <option value="03-arch">아치형 병</option>
+                <option value="04-hexagon">육각형 병</option>
+                <option value="05-triangular">삼각형 병</option>
+                <option value="06-square">사각형 병</option>
+                <option value="07-drop">물방울 병</option>
+                <option value="08-spindle">길쭉한 물방울 병</option>
+                <option value="09-squat">납작한 둥근 병</option>
+                <option value="10-testtube">시험관 병</option>
+                <option value="11-heart">하트 병</option>
+              </select>
+            </label>
+            <div class="result-paper">
+              <label class="field-label">포션 이름<input id="potionTitle" maxlength="40"></label>
+              <label class="field-label">포션 효과<textarea id="potionEffect" rows="3" maxlength="160"></textarea></label>
+              <p id="aiStatus" class="field-hint" role="status"></p>
+              <div class="result-meta" id="resultMeta"></div>
+              <p id="saveError" class="form-error" role="alert"></p>
+            </div>
+          </div>
+          <div class="result-actions">
+            <button id="savePotion" class="cabinet-home-button result-home-button" type="button">
+              <span class="cabinet-home-disc"><img data-src="/candlelit/cabinet-candle.webp" alt=""></span>
+              <span class="cabinet-home-label">공방으로</span>
+            </button>
+          </div>
         </div>
       </section>
 
-      <div id="cabinetViewport" class="cabinet-viewport">
-        <div class="cabinet-stage-space">
-          <div class="cabinet-stage">
       <section id="cabinetScreen" class="screen scene-screen cabinet-screen" aria-labelledby="cabinetHeading" hidden>
         <div class="scene-intro dark-intro">
           <p class="eyebrow">RECOLLECTION</p>
@@ -257,7 +272,7 @@
           </section>
           <div class="cabinet-record-book" aria-label="물약 기록 상세">
             <div class="cabinet-record-page">
-              <button id="closeRecipe" class="detail-close recipe-close" type="button" aria-label="레시피 닫기">닫기</button>
+              <button id="closeRecipe" class="detail-close recipe-close" type="button" aria-label="레시피 닫기"></button>
               <header class="cabinet-record-header">
                 <p id="recordBookCreated" class="cabinet-record-created"></p>
                 <div class="cabinet-record-title-row"><h3 id="recordBookTitle"></h3></div>
@@ -278,12 +293,13 @@
             </div>
           </div>
           <button id="detailRecipe" class="sprite-button borderless-button detail-recipe" type="button">그날의 레시피 확인하기</button>
+          <div id="detailBottomActions" class="detail-bottom-actions" hidden>
+            <button id="detailBottomSave" class="sprite-button borderless-button" type="submit" form="detailEditForm">저장</button>
+            <button id="detailBottomCancel" class="sprite-button borderless-button" type="button">취소</button>
+          </div>
         </div>
         <div class="screen-actions cabinet-home-action"><button id="cabinetHomeButton" class="cabinet-home-button" type="button" aria-label="공방으로 돌아가기"><span class="cabinet-home-disc"><img data-src="/candlelit/cabinet-candle.webp" alt=""></span><span class="cabinet-home-label">공방으로</span></button><button id="newPotionButton" class="sprite-button borderless-button" type="button" hidden>새 포션 만들기</button></div>
       </section>
-          </div>
-        </div>
-      </div>
 
     </main>
 
@@ -291,13 +307,20 @@
 
   <dialog id="accountDialog" class="app-dialog" aria-labelledby="accountHeading">
     <form method="dialog"><button class="dialog-close" aria-label="닫기">×</button></form>
-    <h2 id="accountHeading">공방 계정</h2>
-    <p id="accountInfo" hidden></p>
-    <button id="signInButton" class="sprite-button borderless-button" type="button">Google로 시작하기</button>
-    <button id="signOutButton" class="text-link" type="button" hidden>로그아웃</button>
-    <button id="deleteAccountButton" class="text-link danger-link" type="button" hidden>계정과 모든 기록 삭제</button>
-    <button id="soundToggle" class="text-link" type="button" aria-pressed="true">소리 켜짐</button>
-    <a class="text-link" href="/privacy.html">데이터 안내</a>
+    <h2 id="accountHeading">계정/환경설정</h2>
+    <div class="account-email-row"><span id="accountInfo"></span><div class="account-email-actions"><button id="signOutButton" class="text-link" type="button">로그아웃</button><button id="deleteAccountButton" class="text-link danger-link" type="button">삭제</button></div></div>
+    <form id="nicknameForm" class="nickname-form">
+      <label for="nicknameInput">공방 주인 이름</label>
+      <div class="nickname-actions"><input id="nicknameInput" type="text" maxlength="24" autocomplete="nickname" required><button id="saveNicknameButton" class="sprite-button borderless-button" type="submit">저장</button></div>
+      <p id="nicknameError" class="form-error" role="alert"></p>
+    </form>
+    <div class="account-bottom-actions"><button id="resetWorkshopButton" class="text-link danger-link" type="button">전체 초기화</button><a class="text-link" href="/privacy.html">데이터 안내</a></div>
+  </dialog>
+  <dialog id="confirmDataDialog" class="app-dialog" aria-labelledby="confirmDataHeading">
+    <h2 id="confirmDataHeading"></h2>
+    <p id="confirmDataCopy"></p>
+    <p id="confirmDataError" class="form-error" role="alert"></p>
+    <div class="confirm-data-actions"><button id="cancelDataAction" class="text-link" type="button">취소</button><button id="confirmDataAction" class="sprite-button borderless-button" type="button">삭제</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <script type="module" src="/app.js"></script>

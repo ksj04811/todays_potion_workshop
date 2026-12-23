@@ -19,7 +19,7 @@
 .theme-grid input:checked+.theme-card{border-color:#ffe3a6;box-shadow:inset 0 -26px 28px #16121a91,0 0 0 2px #d4ac6b;transform:translateY(-2px)}
 .theme-grid input:focus-visible+.theme-card{outline:3px solid #f2d28e;outline-offset:2px}
 .registration-error{min-height:1.4em;margin:0;color:#ffd0bb;font-size:13px}
-.registration-form>.sprite-button,.registration-content>#registrationGoogleButton{width:100%}
+.registration-form>.sprite-button{width:100%}
 .registration-content .home-status{margin:10px 0 0}
 .workshop-home .home-art{object-position:center}
 .workshop-home .home-shade{background:linear-gradient(0deg,#17131bbc,#17131b54 55%,#17131b9c)}
@@ -74,3 +74,29 @@
 .home-counter{position:absolute;z-index:2;left:50%;bottom:0;width:max(100%,800px);height:auto;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 -7px 10px #130e0d75)}
 .workshop-home .journal-entry{bottom:clamp(90px,13vw,180px)}
 @media(max-width:700px){.workshop-home .home-content{top:8%}}
+
+.registration-screen #registrationGoogleButton[hidden],
+.registration-screen #registrationForm[hidden],
+.registration-screen #enterFromEntranceButton[hidden],
+.registration-screen #entranceSettingsButton[hidden]{display:none}
+.registration-screen #enterFromEntranceButton{width:min(100%,310px);margin:10px auto 0}
+.entrance-settings-link{position:absolute;z-index:5;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:8px 14px;border:0;background:transparent;color:#f4dfbb;font:600 14px WorkshopSerif,serif;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+.entrance-settings-link:hover{color:#fff2d9}
+.home-settings-button{position:absolute;z-index:6;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-width:72px;min-height:44px;padding:8px 12px;border:1px solid #c6a676a8;border-radius:5px;background:#211b1ac7;color:#f7e2bb;font:600 15px WorkshopSerif,serif}
+.home-settings-button:hover{background:#382c25e8}
+.account-email-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.account-email-row #accountInfo{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.account-email-actions{display:flex;align-items:center;gap:8px;flex:none}
+#accountDialog{width:min(92vw,400px)}
+.account-bottom-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.account-bottom-actions .text-link{display:inline-flex;align-items:center;justify-content:center;height:44px;min-height:44px;appearance:none;font:400 13px/1 WorkshopSerif,serif}
+.nickname-form{display:grid;gap:8px;margin:14px 0 4px!important}
+.nickname-form label{font-size:14px;font-weight:600}
+.nickname-actions{display:flex;align-items:center;gap:8px;min-width:0}
+.nickname-actions input{min-width:0;flex:1;min-height:44px;padding:8px 10px;border:1px solid #aa8960;border-radius:3px;background:#fff7e4;color:#392d25;font-size:16px}
+.app-dialog .nickname-actions .sprite-button{width:100px;min-width:100px}
+.nickname-form .form-error{margin:0;min-height:0}
+.confirm-data-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.app-dialog .confirm-data-actions .sprite-button{width:150px;min-width:150px}
+#confirmDataCopy{white-space:pre-line}
+@media(max-width:700px){.registration-screen[data-stage="ready"] .registration-content{margin-bottom:62px}.home-settings-button{font-size:14px}}

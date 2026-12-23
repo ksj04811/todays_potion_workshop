@@ -24,10 +24,16 @@
 .detail-info-panel .detail-date{margin:0 0 12px;font-size:12px;color:#846744}
 .detail-info-panel .detail-effect{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:600 16px/1.65 WorkshopSerif,"Noto Serif KR",serif}
 .detail-info-panel .field-label{margin:0 0 12px}
-#detailEditForm #detailEffectInput{font:600 15px/1.65 WorkshopSerif,"Noto Serif KR",serif}
+#detailEditForm #detailEffectInput{height:auto;max-height:none;overflow:hidden;resize:none;font:600 15px/1.65 WorkshopSerif,"Noto Serif KR",serif}
 .detail-form-actions{display:flex;justify-content:flex-end;gap:8px}
 .detail-form-actions .sprite-button{min-width:94px;min-height:44px;font-size:14px}
-.cabinet-detail .detail-recipe{width:min(100%,330px);min-height:53px;margin:0 auto;color:#f6e7ca;font-size:16px;opacity:.7}
+.cabinet-detail .detail-recipe{width:min(100%,330px);min-height:53px;margin:0 auto;color:#30251f;font-size:16px;opacity:1}
+.cabinet-detail .detail-recipe::before,
+.cabinet-detail .detail-recipe:is(:hover,:focus-visible,:active)::before{filter:sepia(.3) saturate(1.25) brightness(1.08)}
+.cabinet-detail .detail-bottom-actions{display:flex;width:min(100%,330px);gap:8px;margin:12px auto 0}
+.cabinet-detail .detail-bottom-actions .sprite-button{flex:1;min-width:0;min-height:53px;color:#f6e7ca;font-size:16px}
+#cabinetScreen[data-cabinet-view="potion"] #detailEditForm .detail-form-actions{display:none}
+#cabinetScreen[data-cabinet-view="recipe"] .detail-bottom-actions{display:none}
 @media(min-width:1150px){
   .cabinet-screen[data-detail-open="true"]{display:grid;grid-template-columns:minmax(0,625px) minmax(0,500px);justify-content:center;align-content:start;align-items:start;gap:28px;padding-left:24px;padding-right:24px}
   .cabinet-screen[data-detail-open="true"]>.potion-cabinet{grid-column:1;grid-row:1;width:100%}
@@ -36,6 +42,7 @@
   .cabinet-screen[data-detail-open="true"] .detail-close{transform:translateY(50px)}
   .cabinet-screen[data-detail-open="true"] #detailBottle{width:min(330px,100%);transform:translateY(var(--detail-bottle-translate,0px))}
   .cabinet-screen[data-detail-open="true"] .detail-recipe{margin:auto auto 0}
+  .cabinet-screen[data-detail-open="true"] .detail-bottom-actions{margin:auto auto 0}
   #cabinetScreen[data-detail-open="true"]:has(#potionDetail:not([hidden]))>.cabinet-home-action{top:auto;bottom:18px;right:24px;z-index:3}
 }
 @media(max-width:1149px){
@@ -177,6 +184,8 @@
 #cabinetScreen[data-cabinet-view="recipe"] .cabinet-record-potion-nav button{display:none}
 #cabinetScreen[data-cabinet-view="recipe"] .cabinet-record-potion-nav{display:flex;justify-content:center}
 #cabinetScreen[data-cabinet-view="recipe"] .cabinet-record-book .recipe-close{display:grid;top:20px;right:9%;transform:none}
+#cabinetScreen[data-cabinet-view="recipe"] .recipe-close::before,
+#cabinetScreen[data-cabinet-view="recipe"] .recipe-close::after{display:block;width:22px}
 #cabinetScreen[data-cabinet-view="recipe"]:has(#potionDetail:not([hidden]))>.cabinet-home-action{position:relative;inset:auto;display:block;margin:20px auto 0;z-index:1}
 .cabinet-book-edit-form{display:flex;flex:1;flex-direction:column;gap:14px;min-height:0;margin:20px 4px 0;padding:12px;color:#4b3020}
 .cabinet-book-edit-form[hidden],.cabinet-record-scroll[hidden],.cabinet-record-actions[hidden]{display:none}

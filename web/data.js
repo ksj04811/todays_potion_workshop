@@ -1,10 +1,10 @@
 import { colorName } from './colors.js';
 
 const preparation = {
-  berry: { action: '빻기', instruction: '막자사발을 세 번 눌러 재료를 빻아주세요.', button: '재료 빻기', sound: 'crush' },
-  leaf: { action: '자르기', instruction: '재료 위를 세 번 가로질러 잘라주세요.', button: '재료 자르기', sound: 'cut' },
-  flower: { action: '추출하기', instruction: '재료를 길게 눌러 빛깔을 추출하세요.', button: '빛깔 추출하기', sound: 'extract' },
-  feather: { action: '다듬기', instruction: '재료를 세 번 눌러 조심히 다듬어 주세요.', button: '재료 다듬기', sound: 'cut' },
+  berry: { action: '빻기', instruction: '막자사발을 세 번 눌러 재료를 빻아주세요.', button: '재료 빻기' },
+  leaf: { action: '자르기', instruction: '재료 위를 세 번 가로질러 잘라주세요.', button: '재료 자르기' },
+  flower: { action: '추출하기', instruction: '재료를 길게 눌러 빛깔을 추출하세요.', button: '빛깔 추출하기' },
+  feather: { action: '다듬기', instruction: '재료를 세 번 눌러 조심히 다듬어 주세요.', button: '재료 다듬기' },
 };
 
 // Google 문서 '재료 조건'의 등록 조건(문학 ver.)을 카드 설명으로 사용한다.

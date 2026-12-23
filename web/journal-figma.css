@@ -11,7 +11,23 @@
 #photoField{height:22.5cqw;flex:none;padding-top:1.06cqw}
 #journalScreen .upload-field{width:min(100%,33.62cqw);height:19.13cqw;margin:0 auto;border:1px dashed #634330;border-radius:10px;background:#fff7e4b8}
 #journalScreen .upload-field img{width:100%;height:100%;object-fit:contain}
-#journalScreen .file-type{width:min(100%,318px);margin:3px auto 0;text-align:center;color:#684d33;font-size:11px;line-height:16px}
+#journalScreen .upload-field{position:relative}
+#journalScreen .attachment-mode{position:absolute;z-index:5;top:5px;right:5px;min-height:28px;padding:3px 8px;border:1px solid #806448;border-radius:6px;background:#f5e7c9;color:#4c382b;font-size:11px}
+#journalScreen #fileAttachment{position:absolute;inset:0}
+#journalScreen .attachment-file-pick{position:absolute;inset:0;z-index:1;cursor:pointer}
+#journalScreen .attachment-file-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#journalScreen .attachment-guidance{position:absolute;inset:32px 5px 5px;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#684d33;font-size:clamp(11px,1.45cqw,14px);line-height:1.4;text-align:center;pointer-events:none}
+#journalScreen .attachment-guidance small{font-size:clamp(9px,1.1cqw,11px);font-weight:400}
+#journalScreen .attachment-preview{position:absolute;inset:5px 5px 45px;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#journalScreen .attachment-preview :is(audio,video){pointer-events:auto;max-width:100%;max-height:100%}
+#journalScreen .attachment-preview audio{width:100%;height:38px}
+#journalScreen .attachment-info{position:absolute;z-index:2;left:5px;right:5px;bottom:5px;min-width:0;padding:4px 7px;border:1px solid #a68d6b;border-radius:5px;background:#f8ecd3e8;color:#4a382c;pointer-events:none;text-align:left}
+#journalScreen .attachment-info strong,#journalScreen .attachment-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#journalScreen .attachment-info strong{font-size:11px;line-height:1.2}
+#journalScreen .attachment-info small{font-size:9px;line-height:1.2}
+#journalScreen .link-attachment{position:absolute;inset:32px 7px 6px;display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;gap:4px 5px;color:#4a382c;font-size:10px}
+#journalScreen .link-attachment input,#journalScreen .link-attachment select{position:static;z-index:auto;min-width:0;width:100%;height:27px;padding:2px 4px;border:1px solid #9d8060;border-radius:4px;background:#fff9ea;color:#3f3027;font-size:11px;opacity:1;cursor:text}
+#journalScreen .link-attachment p{grid-column:1/-1;margin:0;text-align:center;font-size:9px}
 #bookPageOne .emotion-picker{margin:0 0 2px;padding:0 0 0 8px}
 #bookPageOne .emotion-picker legend{margin-bottom:5px;font-size:11px}
 #bookPageOne .emotion-grid{gap:6px}
@@ -41,19 +57,9 @@
 #journalScreen>.book-controls{grid-column:1/-1;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:4px 0;width:var(--note-width);margin:-27px auto 0;align-self:auto;justify-items:stretch;padding:0}
 #journalScreen>.book-controls #bookBack{grid-column:1;grid-row:1;justify-self:start;width:141px;height:41px}
 #journalScreen>.book-controls #bookNext{grid-column:2;grid-row:1;justify-self:end;width:141px;height:41px}
-#journalScreen>.book-controls .book-page-indicator{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);margin:0;color:#f7e7c5;font:700 11px/1.2 WorkshopSerif,serif;text-align:center;text-shadow:0 1px 3px #21191c;white-space:nowrap}
+#journalScreen>.book-controls .book-page-indicator{position:relative;grid-column:1/-1;grid-row:1;justify-self:center;align-self:center;margin:0;color:#f7e7c5;font:700 11px/1.2 WorkshopSerif,serif;text-align:center;text-shadow:0 1px 3px #21191c;white-space:nowrap;pointer-events:none}
 #journalScreen>.book-controls #finishJournalButton{grid-column:1/-1;grid-row:2;justify-self:center;width:165px;height:48px;min-width:0}
 #journalScreen .book-controls .sprite-button{min-width:0;min-height:0;padding:4px 8px;border:0;color:#30251f;font:700 17px WorkshopSerif,serif;text-align:center}
-@media(min-width:701px) and (max-height:760px){
-  #bookPageOne .emotion-picker legend{margin-bottom:0}
-  #bookPageOne .emotion-grid{gap:3px 5px}
-  #bookPageOne .emotion-grid span{padding:2px 7px;line-height:15px}
-  #bookPageOne .emotion-strength{margin:0 5px}
-  #bookPageOne .emotion-strength::before{top:7px}
-  #bookPageOne .emotion-strength::after{top:4px}
-  #bookPageOne .emotion-strength input[type=range]{height:16px;margin:0 0 1px}
-  #bookPageOne .entry-meta-row{margin-top:1px}
-}
 @media(max-width:700px){
   #journalScreen{padding-top:76px;padding-bottom:52px}
   #journalScreen>.scene-intro{height:auto;margin-bottom:16px}

@@ -1,10 +1,10 @@
-/* Figma 34:48: 1440 × 900 workshop scene. Percentages keep its layers aligned as the viewport changes. */
+/* Figma 34:48: 1440 × 900 workshop scene. */
 .figma-home-host{position:absolute;inset:0;z-index:0;overflow:hidden}
 .figma-home-scene{position:relative;width:100%;height:100%;overflow:hidden;background:#24232c}
 .figma-home-workshop,.figma-home-shade{position:absolute;inset:0;width:100%;height:100%}
-.figma-home-workshop{object-fit:cover;object-position:center}
+.figma-home-workshop{max-width:none;object-fit:fill;pointer-events:none}
 .figma-home-shade{background:linear-gradient(180deg,#17131bbd 0%,#17131b54 50%,#17131b9c 100%)}
-.figma-home-interior-wrap,.figma-home-cauldron{position:absolute;left:50%;top:44.683%;width:19.66%;height:auto;transform:translateX(-50%);pointer-events:none}
+.figma-home-interior-wrap,.figma-home-cauldron{position:absolute;left:50%;top:var(--home-pot-top,44.683%);width:var(--home-pot-width,19.66%);height:auto;transform:translateX(-50%);pointer-events:none}
 .figma-home-interior-wrap{aspect-ratio:283.1/70.775}
 .figma-home-interior{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .figma-home-counter{position:absolute;left:50%;bottom:-8.89%;width:100%;height:auto;transform:translateX(-50%);pointer-events:none}
@@ -37,7 +37,7 @@
 .figma-home-mounted .home-content .home-copy{margin:15px 0 0;color:#f4e6ce;font-size:18px;line-height:27px}
 .figma-home-mounted .workshop-side-link{font-weight:700}
 .figma-home-mounted .cabinet-entry .cabinet-nav-art{width:65px;height:65px;filter:none}
-.figma-home-mounted .cauldron-journal-button{left:40.434%;top:44.683%;bottom:auto;width:19.132%;height:29.883%;aspect-ratio:auto;transform:none;border-radius:0}
+.figma-home-mounted .cauldron-journal-button{left:50%;top:var(--home-pot-top,44.683%);bottom:auto;width:var(--home-pot-width,19.66%);height:auto;aspect-ratio:520/494;transform:translateX(-50%);border-radius:0}
 .figma-home-mounted .workshop-mailbox{position:absolute;right:5.833%;top:51%;width:116px;height:140px;transform:translateY(-50%)}
 .figma-home-mounted .mailbox-entry{position:relative;top:auto;display:flex;align-items:center;flex-direction:column;gap:3px;width:116px;min-width:116px;height:140px;min-height:140px;padding:6px 0 0;transform:none}
 .figma-home-mounted .mailbox-entry:hover:not(:disabled){transform:translateY(-4px)}
@@ -47,7 +47,7 @@
 .workshop-mailbox .mailbox-entry{position:relative;top:auto;transform:none;transition:filter .2s}
 .workshop-mailbox .mailbox-entry:hover:not(:disabled){transform:translateY(-4px)}
 .workshop-mailbox .mailbox-nav-art{width:55px;height:55px}
-.figma-home-residue{position:absolute;left:2.2%;top:28%;width:95.6%;height:63%;border-radius:50%;background:radial-gradient(ellipse at 49% 40%,color-mix(in srgb,var(--residue-color) 80%,white),var(--residue-color) 64%,color-mix(in srgb,var(--residue-color) 35%,black));box-shadow:inset 0 4px 11px #140b10a8,0 0 13px var(--residue-color);opacity:.82;pointer-events:none}
+.figma-home-residue{position:absolute;inset:0;background:linear-gradient(90deg,var(--liquid-2) 35%,var(--liquid) 50%,var(--liquid-3) 65%);-webkit-mask-image:url('/figma-home/cauldron-interior.svg');mask-image:url('/figma-home/cauldron-interior.svg');-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;opacity:.95;pointer-events:none}
 
 html[data-home-transition="left"]::view-transition-old(root){animation:home-slide-right .46s ease-in-out both}
 html[data-home-transition="left"]::view-transition-new(root){animation:home-slide-from-left .46s ease-in-out both}
@@ -62,12 +62,12 @@ html[data-home-transition="down"]::view-transition-new(root){animation:home-slid
   .figma-home-mounted .home-content{top:7%;height:auto;width:100%;padding:0 12px}
   .figma-home-mounted .home-content h1{margin:0;font-size:clamp(40px,11vw,54px);line-height:1.13;letter-spacing:-.04em}
   .figma-home-mounted .home-content .home-copy{margin:9px 0 0;font-size:clamp(13px,3.8vw,16px);line-height:1.5}
-  .figma-home-interior-wrap,.figma-home-cauldron{top:43%;width:min(53vw,245px)}
+  .figma-home-interior-wrap,.figma-home-cauldron{top:var(--home-pot-top,43%);width:var(--home-pot-width,min(53vw,245px))}
   .figma-home-counter{width:max(100%,800px);bottom:-2%}
-  .figma-home-mounted .cauldron-journal-button{left:50%;top:43%;width:min(53vw,245px);height:auto;aspect-ratio:520/494;transform:translateX(-50%)}
-  .figma-home-mounted .cabinet-entry{left:5px;top:53%;width:86px;min-width:86px;height:116px;min-height:116px;font-size:16px}
+  .figma-home-mounted .cauldron-journal-button{left:50%;top:var(--home-pot-top,43%);width:var(--home-pot-width,min(53vw,245px));height:auto;aspect-ratio:520/494;transform:translateX(-50%)}
+  .figma-home-mounted .cabinet-entry{left:5px;top:var(--home-side-nav-top,53%);width:86px;min-width:86px;height:116px;min-height:116px;font-size:16px}
   .figma-home-mounted .cabinet-entry .cabinet-nav-art{width:52px;height:52px}
-  .figma-home-mounted .workshop-mailbox{right:5px;top:53%;width:86px;height:116px}
+  .figma-home-mounted .workshop-mailbox{right:5px;top:var(--home-side-nav-top,53%);width:86px;height:116px}
   .figma-home-mounted .mailbox-entry{width:86px;min-width:86px;height:116px;min-height:116px;padding:2px 0;font-size:16px}
   .figma-home-mounted .mailbox-nav-art{width:46px;height:46px}
   .figma-home-mounted .journal-entry{bottom:6%}
