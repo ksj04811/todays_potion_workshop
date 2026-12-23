@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 export default defineConfig({
   root: 'web',
+  base: '/todays_potion_workshop/',
   envDir: resolve('.'),
   publicDir: 'public',
   build: {

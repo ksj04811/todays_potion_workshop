@@ -1,0 +1,55 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: [self-hosted, Windows, X64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Copy locally licensed asset sources
+        shell: pwsh
+        env:
+          LOCAL_ASSETS_PATH: ${{ secrets.LOCAL_ASSETS_PATH }}
+        run: |
+          if (-not (Test-Path -LiteralPath $env:LOCAL_ASSETS_PATH -PathType Container)) {
+            throw 'LOCAL_ASSETS_PATH must point to the local assets directory.'
+          }
+          robocopy $env:LOCAL_ASSETS_PATH assets /E /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -gt 7) { throw "Asset copy failed: $LASTEXITCODE" }
+          exit 0
+      - run: npm ci
+      - name: Build site
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
