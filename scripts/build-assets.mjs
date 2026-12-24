@@ -121,10 +121,10 @@ function buildSlicesCss() {
   }).join('\n');
   return `/* Candlelit *.slice.json 값에서 생성. 순서: left, top, right, bottom. */\n`
     + `${target}{position:relative;isolation:isolate;background:none!important;opacity:1;box-shadow:none}\n`
-    + `${target}::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-style:solid;border-width:${top}px ${right}px ${bottom}px ${left}px;border-image-source:url('/candlelit/${figmaButtonStates.output}');border-image-slice:${top} ${right} ${bottom} ${left} fill;border-image-width:1}\n`
+    + `${target}::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-style:solid;border-width:${top}px ${right}px ${bottom}px ${left}px;border-image-source:url('./${figmaButtonStates.output}');border-image-slice:${top} ${right} ${bottom} ${left} fill;border-image-width:1}\n`
     + `${stateCss}\n`
     + `.ingredient-card,.process-card,.result-paper,.app-dialog{position:relative;isolation:isolate;background-image:none!important;background-color:transparent!important}\n`
-    + `.ingredient-card::before,.process-card::before,.result-paper::before,.app-dialog::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-style:solid;border-width:30px;border-image-source:url('/candlelit/panel-paper.webp');border-image-slice:${sliceRule(paper)};border-image-width:1}\n`;
+    + `.ingredient-card::before,.process-card::before,.result-paper::before,.app-dialog::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-style:solid;border-width:30px;border-image-source:url('./panel-paper.webp');border-image-slice:${sliceRule(paper)};border-image-width:1}\n`;
 }
 
 const potionHeroSvgExports = [
